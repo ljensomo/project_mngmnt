@@ -10,7 +10,12 @@ if (!hasValidSession()) {
 ?>
 <nav class="navbar navbar-expand-lg fixed-top shadow-sm">
   <div class="container-fluid">
-    <a class="navbar-brand" href="#">Project Management System</a>
+    <div class="d-flex align-items-center gap-3">
+      <button type="button" class="btn btn-sidebar-toggle" id="sidebar-toggle-btn" aria-label="Toggle sidebar">
+        <i class="fas fa-bars"></i>
+      </button>
+      <a class="navbar-brand mb-0" href="projects.php">Project Management System</a>
+    </div>
 
     <div class="d-flex align-items-center">
       <div class="user-profile-pill">

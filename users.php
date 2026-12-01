@@ -10,24 +10,26 @@
 <body>
 
     <?php include 'includes/topbar.php'; ?>
-    <div class="d-flex">
-        <!-- Sidebar -->
+    <div class="sidebar-wrapper">
         <?php include 'includes/sidebar.php'; ?>
+    </div>
 
-        <!-- Main Content -->
-        <div class="flex-grow-1">
-            <div class="container-fluid pt-3">
-                <br>
-                <div class="card">
-                    <div class="card-header">
-                        <strong><i class="fas fa-users me-2"></i>Users</strong>
-                    </div>
-                    <div class="card-body">
-                        <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#user-modal">
-                            <i class="fas fa-plus"></i> Add User
+    <main class="main-content">
+        <div class="container-fluid">
+            <div class="card border-0 shadow-sm" style="border-radius: 16px;">
+                <div class="card-header bg-white border-0 pt-4 pb-0">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h5 class="fw-bold mb-0 text-dark">
+                            <i class="fas fa-users me-2 text-primary"></i>Users
+                        </h5>
+                        <button type="button" class="btn btn-primary shadow-sm px-3" data-bs-toggle="modal" data-bs-target="#user-modal" style="border-radius: 8px;">
+                            <i class="fas fa-plus me-1"></i> Add User
                         </button>
-                        <hr>
-                        <table id="user-table" class="table table-striped table-bordered">
+                    </div>
+                </div>
+                <div class="card-body p-4">
+                    <div class="table-responsive">
+                        <table id="user-table" class="table table-hover align-middle mb-0">
                             <thead>
                                 <tr>
                                     <th>ID</th>
@@ -45,7 +47,7 @@
                 </div>
             </div>
         </div>
-    </div>
+    </main>
 
     <?php 
         include 'modals/user-modals.html';
@@ -53,7 +55,7 @@
     ?>
 
     <!-- custom scripts -->
-    <script src="assets/js/utilities.js"></script>
+    <script src="assets/js/utilities.js?v=<?= filemtime('assets/js/utilities.js') ?>"></script>
     <script src="assets/js/user.js"></script>
 </body>
 </html>

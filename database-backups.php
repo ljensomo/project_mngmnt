@@ -10,24 +10,26 @@
 
 <body>
     <?php include 'includes/topbar.php'; ?>
-    <div class="d-flex">
-        <!-- Sidebar -->
+    <div class="sidebar-wrapper">
         <?php include 'includes/sidebar.php'; ?>
+    </div>
 
-        <!-- Main Content -->
-        <div class="flex-grow-1">
-            <div class="container-fluid pt-3">
-                <br>
-                <div class="card">
-                    <div class="card-header">
-                        <strong><i class="fas fa-database me-2"></i>Database Backups</strong>
-                    </div>
-                    <div class="card-body">
-                        <button type="button" class="btn btn-sm btn-primary" id="btn-generate-backup">
-                            <i class="fas fa-plus"></i> New Backup
+    <main class="main-content">
+        <div class="container-fluid">
+            <div class="card border-0 shadow-sm" style="border-radius: 16px;">
+                <div class="card-header bg-white border-0 pt-4 pb-0">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h5 class="fw-bold mb-0 text-dark">
+                            <i class="fas fa-database me-2 text-primary"></i>Database Backups
+                        </h5>
+                        <button type="button" class="btn btn-primary shadow-sm px-3" id="btn-generate-backup" style="border-radius: 8px;">
+                            <i class="fas fa-plus me-1"></i> New Backup
                         </button>
-                        <hr>
-                        <table id="db-backup-table" class="table table-bordered table-striped">
+                    </div>
+                </div>
+                <div class="card-body p-4">
+                    <div class="table-responsive">
+                        <table id="db-backup-table" class="table table-hover align-middle mb-0">
                             <thead>
                                 <tr>
                                     <th>ID</th>
@@ -44,7 +46,7 @@
                 </div>
             </div>
         </div>
-    </div>
+    </main>
 
     <?php 
         
@@ -52,7 +54,7 @@
     ?>
 
     <!-- custom scripts -->
-    <script src="assets/js/utilities.js"></script>
+    <script src="assets/js/utilities.js?v=<?= filemtime('assets/js/utilities.js') ?>"></script>
     <script src="assets/js/database-backup.js"></script>
     
 </body>

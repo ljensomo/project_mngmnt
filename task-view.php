@@ -6,10 +6,6 @@
     <?php include 'includes/css-assets.html'; ?>
 </head>
 <style>
-    /* Add this to your custom CSS if not already there */
-    .flex-grow-1 {
-        padding-top: 60px; /* Adjust based on your topbar height */
-    }
     .timeline-icon {
         width: 28px;
         padding: 5px;
@@ -19,11 +15,12 @@
 
 <body>
     <?php include 'includes/topbar.php'; ?>
-    <div class="d-flex">
+    <div class="sidebar-wrapper">
         <?php include 'includes/sidebar.php'; ?>
+    </div>
 
-        <div class="flex-grow-1">
-            <div class="container-fluid pt-4 px-4">
+    <main class="main-content">
+        <div class="container-fluid">
                 <nav aria-label="breadcrumb" class="mb-4" style="display: block !important; visibility: visible !important;">
                     <ol class="breadcrumb mb-0">
                         <li class="breadcrumb-item">
@@ -120,9 +117,9 @@
                 </div>
             </div>
         </div>
-    </div>
+    </main>
     <?php include 'includes/js-assets.html'; ?>
-    <script src="assets/js/utilities.js"></script>
+    <script src="assets/js/utilities.js?v=<?= filemtime('assets/js/utilities.js') ?>"></script>
     <script src="assets/js/task-view.js"></script>
 </body>
 </html>

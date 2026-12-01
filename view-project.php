@@ -234,7 +234,7 @@
         include 'includes/js-assets.html';
     ?>
 
-    <script src="assets/js/utilities.js"></script>
+    <script src="assets/js/utilities.js?v=<?= filemtime('assets/js/utilities.js') ?>"></script>
     <script src="assets/js/view-project.js"></script>
     <script src="assets/js/project/task.js"></script>
     <script src="assets/js/project/module.js"></script>

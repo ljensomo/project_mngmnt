@@ -65,7 +65,7 @@
         include 'includes/js-assets.html'; 
     ?>
 
-    <script src="assets/js/utilities.js"></script>
+    <script src="assets/js/utilities.js?v=<?= filemtime('assets/js/utilities.js') ?>"></script>
     <script src="assets/js/project.js"></script>
 </body>
 </html>

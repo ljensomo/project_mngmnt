@@ -336,7 +336,7 @@ function getAvatar(name, size = 35) {
     const finalText = displayName === "Unassigned" ? "#6c757d" : textDark;
 
     return `
-        <div class="d-inline-flex align-items-center">
+        <div class="d-inline-flex align-items-center text-nowrap">
             <div class="rounded-circle d-flex align-items-center justify-content-center fw-bold shadow-sm" 
                  style="width: ${size}px; height: ${size}px; min-width: ${size}px; 
                         background-color: ${finalBg}; color: ${finalText}; 
@@ -347,3 +347,48 @@ function getAvatar(name, size = 35) {
             <span class="ms-2 fw-semibold text-dark" style="font-size: 0.9rem;">${displayName}</span>
         </div>`;
 }
+
+// Sidebar layout & responsive drawer controller
+$(function() {
+    const STORAGE_KEY = "pms_sidebar_collapsed";
+    const DESKTOP_BREAKPOINT = 992;
+    const $body = $("body");
+
+    if (window.innerWidth >= DESKTOP_BREAKPOINT && localStorage.getItem(STORAGE_KEY) === "true") {
+        $body.addClass("sidebar-collapsed");
+    }
+
+    $("#sidebar-toggle-btn").on("click", function() {
+        if (window.innerWidth < DESKTOP_BREAKPOINT) {
+            $body.toggleClass("sidebar-mobile-open");
+        } else {
+            const isCollapsed = $body.toggleClass("sidebar-collapsed").hasClass("sidebar-collapsed");
+            localStorage.setItem(STORAGE_KEY, isCollapsed ? "true" : "false");
+        }
+    });
+
+    $("#sidebar-close-btn, #sidebar-backdrop").on("click", function() {
+        $body.removeClass("sidebar-mobile-open");
+    });
+
+    // Expand collapsed rail automatically when clicking a submenu parent
+    $(document).on("click", ".sidebar-collapse-toggle", function() {
+        if (window.innerWidth >= DESKTOP_BREAKPOINT && $body.hasClass("sidebar-collapsed")) {
+            $body.removeClass("sidebar-collapsed");
+            localStorage.setItem(STORAGE_KEY, "false");
+            const targetSelector = $(this).attr("href");
+            if (targetSelector) {
+                const collapseEl = document.querySelector(targetSelector);
+                if (collapseEl) {
+                    bootstrap.Collapse.getOrCreateInstance(collapseEl).show();
+                }
+            }
+        }
+    });
+
+    $(window).on("resize", function() {
+        if (window.innerWidth >= DESKTOP_BREAKPOINT) {
+            $body.removeClass("sidebar-mobile-open");
+        }
+    });
+});
