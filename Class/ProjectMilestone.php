@@ -73,7 +73,7 @@ class ProjectMilestone extends Database {
         );
     }
 
-    public function generateMilestones(){
+    public function generateMilestones($currentPhaseId = 1, $isFinished = false){
         $phases = [
             1 => 'Planning', 
             2 => 'Design', 
@@ -88,7 +88,7 @@ class ProjectMilestone extends Database {
             $milestone->setProjectId($this->project_id);
             $milestone->setPhaseId($id);
             $milestone->setDueDate(null); // Set default or calculate based on project timeline
-            $milestone->setIsCompleted(0); // Default to not completed
+            $milestone->setIsCompleted(($isFinished || $id < $currentPhaseId) ? 1 : 0);
             $milestone->add();
         }
     }

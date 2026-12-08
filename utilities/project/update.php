@@ -6,15 +6,23 @@ require_once '../../utilities/utilities.php';
 
 isValidRequest([$_POST['id'], $_POST['name'], $_POST['description']]);
 
-$project = new Project();
-$project->setId($_POST['id']);
-$project->setName($_POST['name']);
-$project->setDescription($_POST['description']);
-$project->setPhaseId($_POST['phase']);
-$project->setCreatedBy(1);
+$phaseId = isset($_POST['phase']) && is_numeric($_POST['phase']) && (int) $_POST['phase'] > 0
+    ? (int) $_POST['phase']
+    : 1;
+$status = ($phaseId === 7) ? 3 : 1;
+$startDate = isset($_POST['start_date']) && trim($_POST['start_date']) !== '' ? trim($_POST['start_date']) : null;
 
-if($project->update()) {
-    echo json_encode(['success' => true, 'message' => 'Project ('.$_POST['name'].') has been updated successfully.']);
+$project = new Project();
+$project->setId(intval($_POST['id']));
+$project->setName(trim($_POST['name']));
+$project->setDescription(trim($_POST['description']));
+$project->setProjectType($_POST['project_type'] ?? 'Personal');
+$project->setPhaseId($phaseId);
+$project->setStatus($status);
+$project->setStartDate($startDate);
+
+if ($project->update()) {
+    echo json_encode(['success' => true, 'message' => 'Project (' . htmlspecialchars($_POST['name']) . ') has been updated successfully.']);
 } else {
     echo json_encode(['success' => false, 'message' => 'Failed to update project.']);
 }

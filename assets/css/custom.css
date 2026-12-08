@@ -544,3 +544,109 @@ html, body { height: 100%; }
     color: #dc2626 !important;
     transform: translateY(-1px);
 }
+
+/* Task Attachment Dropzone */
+.task-dropzone {
+    border: 1.5px dashed #cbd5e1;
+    background-color: #f8fafc;
+    border-radius: 10px;
+    padding: 0.85rem 1rem;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.task-dropzone:hover,
+.task-dropzone.is-dragover {
+    border-color: #3b82f6;
+    background-color: #eff6ff;
+}
+
+/* Pinned & Draggable Project Rows */
+#project-table tbody tr.project-row-pinned td:first-child {
+    box-shadow: inset 3px 0 0 #f59e0b;
+}
+
+#project-table tbody tr.project-row-pinned {
+    background-color: rgba(254, 243, 199, 0.25);
+}
+
+#project-table tbody tr.project-row-dragging {
+    opacity: 0.45;
+}
+
+#project-table tbody tr.project-row-drag-over {
+    outline: 2px dashed #3b82f6;
+    outline-offset: -2px;
+}
+
+.project-drag-handle {
+    cursor: grab;
+    color: #94a3b8;
+}
+
+.project-drag-handle:active {
+    cursor: grabbing;
+}
+
+.btn-pin-project.is-pinned {
+    background-color: #fef3c7 !important;
+    border-color: #fcd34d !important;
+    color: #d97706 !important;
+}
+
+.project-title-link:hover {
+    color: #2563eb !important;
+    text-decoration: underline !important;
+}
+
+/* Modern Toast & Confirmation Popups */
+.swal2-popup.pms-toast-popup {
+    border-radius: 12px !important;
+    border: 1px solid #e2e8f0 !important;
+    box-shadow: 0 12px 32px -8px rgba(15, 23, 42, 0.18) !important;
+    padding: 0.8rem 1rem !important;
+    font-family: var(--font-primary) !important;
+}
+
+.pms-toast-popup .swal2-title {
+    font-size: 0.9rem !important;
+    font-weight: 700 !important;
+    color: #0f172a !important;
+    margin: 0 !important;
+}
+
+.pms-toast-popup .swal2-html-container {
+    font-size: 0.82rem !important;
+    color: #475569 !important;
+    margin: 0.15rem 0 0 !important;
+}
+
+.pms-toast-popup .swal2-timer-progress-bar {
+    background: #3b82f6 !important;
+    height: 3px !important;
+}
+
+.swal2-popup.pms-modal-popup {
+    border-radius: 16px !important;
+    border: 1px solid #e2e8f0 !important;
+    box-shadow: 0 20px 48px -12px rgba(15, 23, 42, 0.22) !important;
+    padding: 1.5rem !important;
+    font-family: var(--font-primary) !important;
+}
+
+.pms-modal-popup .swal2-title {
+    font-size: 1.15rem !important;
+    font-weight: 700 !important;
+    color: #0f172a !important;
+}
+
+.pms-modal-popup .swal2-html-container {
+    font-size: 0.88rem !important;
+    color: #64748b !important;
+}
+
+.pms-modal-popup .swal2-actions {
+    gap: 0.5rem !important;
+    margin-top: 1.25rem !important;
+}

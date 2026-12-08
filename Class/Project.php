@@ -7,8 +7,12 @@ class Project extends Database {
         'id',
         'project_name',
         'description',
+        'project_type',
         'status',
         'phase_id',
+        'is_pinned',
+        'sort_order',
+        'start_date',
         'created_by',
         'date_created',
         'date_completed'
@@ -17,14 +21,18 @@ class Project extends Database {
     private $id;
     private $name;
     private $description;
+    private $project_type = 'Personal';
     private $status;
     private $phase_id;
+    private $is_pinned = 0;
+    private $sort_order = 0;
+    private $start_date;
     private $created_by;
+    private $date_completed;
     private $select_columns = array();
 
     public function __construct() {
         parent::__construct(self::TABLE_NAME, self::COLUMNS);
-
     }
 
     public function setId($id) {
@@ -39,6 +47,11 @@ class Project extends Database {
         $this->description = $description;
     }
 
+    public function setProjectType($project_type) {
+        $normalized = ucfirst(strtolower(trim((string) $project_type)));
+        $this->project_type = in_array($normalized, ['Personal', 'Freelance'], true) ? $normalized : 'Personal';
+    }
+
     public function setStatus($status) {
         $this->status = $status;
     }
@@ -47,36 +60,126 @@ class Project extends Database {
         $this->phase_id = $phase_id;
     }
 
+    public function setIsPinned($is_pinned) {
+        $this->is_pinned = $is_pinned ? 1 : 0;
+    }
+
+    public function setSortOrder($sort_order) {
+        $this->sort_order = intval($sort_order);
+    }
+
+    public function setStartDate($start_date) {
+        $this->start_date = $start_date;
+    }
+
     public function setCreatedBy($created_by) {
         $this->created_by = $created_by;
+    }
+
+    public function setDateCompleted($date_completed) {
+        $this->date_completed = $date_completed;
+    }
+
+    public function getNextTopSortOrder() {
+        if (!$this->conn) $this->connect();
+        $stmt = $this->conn->query('SELECT COALESCE(MIN(sort_order), 1) - 1 FROM ' . self::TABLE_NAME);
+        return (int) $stmt->fetchColumn();
     }
 
     public function add() {
         return $this->sqlInsert([
             'project_name' => $this->name,
             'description' => $this->description,
+            'project_type' => $this->project_type,
             'status' => $this->status,
             'created_by' => $this->created_by,
-            'phase_id' => $this->phase_id
+            'phase_id' => $this->phase_id,
+            'is_pinned' => $this->is_pinned,
+            'sort_order' => $this->sort_order,
+            'start_date' => $this->start_date,
+            'date_completed' => $this->date_completed
         ]);
     }
 
     public function update() {
-        return $this->sqlUpdate(
-            [
-                'project_name' => $this->name,
-                'description' => $this->description,
-                'status' => $this->status,
-                'phase_id' => $this->phase_id,
-                'created_by' => $this->created_by,
-                'date_completed' => $this->status == 3 ? date('Y-m-d H:i:s') : null,
-                'id' => $this->id
-            ],
-        );
+        $fields = [
+            'project_name' => $this->name,
+            'description' => $this->description,
+            'project_type' => $this->project_type,
+            'status' => $this->status,
+            'phase_id' => $this->phase_id,
+            'start_date' => $this->start_date,
+            'date_completed' => ($this->status == 3 || $this->phase_id == 7) ? date('Y-m-d H:i:s') : null,
+            'id' => $this->id
+        ];
+
+        return $this->sqlUpdate($fields);
     }
 
     public function deleteById($id) {
         return $this->sqlDelete($id);
+    }
+
+    public function togglePin($id) {
+        if (!$this->conn) $this->connect();
+        $stmt = $this->conn->prepare('SELECT is_pinned FROM ' . self::TABLE_NAME . ' WHERE id = ?');
+        $stmt->execute([intval($id)]);
+        $current = $stmt->fetchColumn();
+        if ($current === false) {
+            return null;
+        }
+        $nextPin = ((int) $current === 1) ? 0 : 1;
+        $upd = $this->conn->prepare('UPDATE ' . self::TABLE_NAME . ' SET is_pinned = ? WHERE id = ?');
+        $upd->execute([$nextPin, intval($id)]);
+        return $nextPin;
+    }
+
+    public function reorderProjects($orderedIds) {
+        if (!is_array($orderedIds) || empty($orderedIds)) {
+            return false;
+        }
+        if (!$this->conn) $this->connect();
+        $this->conn->beginTransaction();
+        try {
+            $stmt = $this->conn->prepare('UPDATE ' . self::TABLE_NAME . ' SET sort_order = ? WHERE id = ?');
+            foreach (array_values($orderedIds) as $idx => $id) {
+                $stmt->execute([$idx + 1, intval($id)]);
+            }
+            $this->conn->commit();
+            return true;
+        } catch (Exception $e) {
+            $this->conn->rollBack();
+            return false;
+        }
+    }
+
+    public function moveProjectOrder($projectId, $direction) {
+        if (!$this->conn) $this->connect();
+        $rows = $this->conn->query(
+            'SELECT id, is_pinned FROM ' . self::TABLE_NAME . ' ORDER BY is_pinned DESC, sort_order ASC, id DESC'
+        )->fetchAll(PDO::FETCH_ASSOC);
+
+        $targetIdx = null;
+        foreach ($rows as $idx => $row) {
+            if ((int) $row['id'] === intval($projectId)) {
+                $targetIdx = $idx;
+                break;
+            }
+        }
+        if ($targetIdx === null) {
+            return false;
+        }
+
+        $swapIdx = ($direction === 'up') ? $targetIdx - 1 : $targetIdx + 1;
+        if (!isset($rows[$swapIdx]) || (int) $rows[$swapIdx]['is_pinned'] !== (int) $rows[$targetIdx]['is_pinned']) {
+            return true; // Already at boundary of its pinned/unpinned section
+        }
+
+        $tmp = $rows[$targetIdx];
+        $rows[$targetIdx] = $rows[$swapIdx];
+        $rows[$swapIdx] = $tmp;
+
+        return $this->reorderProjects(array_column($rows, 'id'));
     }
 
     public function getProjects() {
@@ -85,13 +188,16 @@ class Project extends Database {
                 'sdlc_phases.phase', 'sdlc_phases.id AS phase_id'
             ])->join('users', 'users.id = projects.created_by', 'INNER JOIN')
             ->join('sdlc_phases', 'sdlc_phases.id = projects.phase_id', 'INNER JOIN')
+            ->orderBy('projects.is_pinned DESC, projects.sort_order ASC, projects.id', 'DESC')
             ->getAll();
     }
 
     public function getById($id) {
         return $this->sqlSelect([
-                'CONCAT(users.first_name, " ", users.last_name) AS created_by_name'
+                'CONCAT(users.first_name, " ", users.last_name) AS created_by_name',
+                'sdlc_phases.phase'
             ])->join('users', 'users.id = projects.created_by', 'LEFT JOIN')
+            ->join('sdlc_phases', 'sdlc_phases.id = projects.phase_id', 'LEFT JOIN')
             ->where([
                 'column_name' => 'projects.id',
                 'operator' => '=',

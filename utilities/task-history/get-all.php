@@ -5,8 +5,9 @@ require_once '../../Class/TaskHistory.php';
 require_once '../../utilities/utilities.php';
 
 $task_id = isset($_GET['tid']) ? intval($_GET['tid']) : 0;
+$last_id = isset($_GET['last_id']) ? intval($_GET['last_id']) : 0;
 $taskHistory = new TaskHistory($task_id);
-$history = $taskHistory->getTaskHistory($_GET['last_id']);
+$history = $taskHistory->getTaskHistory($last_id);
 
 // format data 
 $data = [];

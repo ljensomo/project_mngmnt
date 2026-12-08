@@ -24,32 +24,38 @@ let dbBackupTable = initDataTable({
 });
 
 $("#btn-generate-backup").on("click", function() {
-    Swal.fire({
-        title: 'Are you sure?',
-        text: "Generate a new database backup?",
-        icon: 'warning',
-        showCancelButton: true,
-        confirmButtonColor: '#3085d6',
-        cancelButtonColor: '#d33',
-        confirmButtonText: 'Yes, generate it!'
-    }).then((result) => {
-        if (result.isConfirmed) {
-            $.ajax({
+    showConfirmDialog({
+        title: "Generate Database Backup?",
+        text: "A new SQL snapshot of the current database will be created.",
+        icon: "question",
+        confirmText: "Yes, generate backup",
+        variant: "primary",
+        preConfirm: function() {
+            return $.ajax({
                 url: "utilities/database-backup/generate.php",
                 type: "GET",
-                dataType: "json",
-                success: function(response) {
-                    if (response.success) {
-                        Swal.fire('GENERATED!', response.message, 'success');
-                        dbBackupTable.ajax.reload();
-                    } else {
-                        Swal.fire('ERROR!', response.message, 'error');
-                    }
-                },
-                error: function() {
-                    Swal.fire('ERROR!', 'An error occurred while generating the backup.', 'error');
-                }
+                dataType: "json"
+            }).catch(function(error) {
+                Swal.showValidationMessage(`Request failed: ${error.statusText || "Network error"}`);
             });
+        }
+    }).then((result) => {
+        if (result.isConfirmed) {
+            const response = result.value;
+            if (response && response.success) {
+                reloadDataTable(dbBackupTable);
+                showToast({
+                    type: "success",
+                    title: "Backup Generated",
+                    message: response.message || "Database backup created successfully."
+                });
+            } else {
+                showToast({
+                    type: "error",
+                    title: "Backup Failed",
+                    message: (response && response.message) || "Failed to generate backup."
+                });
+            }
         }
     });
 });

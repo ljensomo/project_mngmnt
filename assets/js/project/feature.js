@@ -20,105 +20,115 @@ let featureTable = initDataTable({
     tableId: feature.tableId,
     ajaxUrl: feature.utilityUrl + "get-all.php?pid=" + projectId,
     columns: [
-        {data: "id", visible: false},
-        
-        // 1. Module Parent Anchor Name (td only)
+        { data: "id", visible: false },
+        {
+            data: function(data) {
+                let desc = data.description ? data.description : "No description provided.";
+                if (desc.length > 90) {
+                    desc = desc.substring(0, 90) + "...";
+                }
+                const title = $("<div>").text(data.feature || "").html();
+                const descSafe = $("<div>").text(desc).html();
+
+                return `
+                    <div>
+                        <span class="fw-semibold text-dark d-block" style="font-size: 0.9rem; line-height: 1.3;">${title}</span>
+                        <span class="text-muted d-block" style="font-size: 0.78rem; line-height: 1.35;">${descSafe}</span>
+                    </div>
+                `;
+            }
+        },
         {
             data: "module_name",
-            createdCell: function (td) {
-                $(td).addClass('text-secondary small fw-medium');
+            className: "no-wrap-column",
+            render: function(data) {
+                return data
+                    ? `<span class="badge bg-light text-secondary border">${$("<div>").text(data).html()}</span>`
+                    : `<span class="text-muted small">&mdash;</span>`;
             }
         },
-        
-        // 2. Feature Title (td only)
         {
-            data: "feature",
-            createdCell: function (td) {
-                $(td).addClass('fw-bold text-dark-emphasis');
-            }
-        },
-        
-        // 3. Description (td only)
-        {
-            data: "description",
-            createdCell: function (td) {
-                $(td).addClass('text-secondary small fw-normal');
-            }
-        },
-        
-        // 4. Uniform Semantic Status Badges
-        {data: function(data){
-            const statusStyles = {
-                1: { icon: 'fa-clock',          classes: 'bg-secondary-subtle text-secondary border-secondary-subtle' }, // Planned
-                2: { icon: 'fa-gears',          classes: 'bg-primary-subtle text-primary border-primary-subtle' },       // In Development
-                3: { icon: 'fa-flask',          classes: 'bg-warning-subtle text-warning border-warning-subtle' },       // Testing
-                4: { icon: 'fa-circle-check',   classes: 'bg-success-subtle text-success border-success-subtle' },       // Released
-                5: { icon: 'fa-ban',            classes: 'bg-danger-subtle text-danger border-danger-subtle' }           // Deprecated
-            };
+            data: function(data) {
+                const statusStyles = {
+                    1: { icon: "fa-clock", classes: "bg-secondary-subtle text-secondary border-secondary-subtle" },
+                    2: { icon: "fa-gears", classes: "bg-primary-subtle text-primary border-primary-subtle" },
+                    3: { icon: "fa-flask", classes: "bg-warning-subtle text-warning-emphasis border-warning-subtle" },
+                    4: { icon: "fa-circle-check", classes: "bg-success-subtle text-success border-success-subtle" },
+                    5: { icon: "fa-ban", classes: "bg-danger-subtle text-danger border-danger-subtle" }
+                };
+                const currentStatus = statusStyles[data.status] || {
+                    icon: "fa-circle-question",
+                    classes: "bg-light text-muted border-light-subtle"
+                };
+                const label = $("<div>").text(data.status_name || "Planned").html();
 
-            const currentStatus = statusStyles[data.status] || { 
-                icon: 'fa-circle-question', 
-                classes: 'bg-light text-muted border-light-subtle' 
-            };
-
-            return `
-                <span class="badge border rounded-3 d-inline-flex align-items-center fw-bold px-2 py-1 text-uppercase font-monospace" 
-                      style="letter-spacing: 0.5px; font-size: 0.7rem;">
-                    <i class="fa-solid ${currentStatus.icon} me-2" style="width: 12px; text-align: center;"></i> 
-                    ${data.status_name}
-                </span>`.replace('class="badge border', `class="badge border ${currentStatus.classes}`);
-        }},
-        
-        // 5. Monospaced Birth Version Token
-        {data: "version_number", render: function(data) {
-            return data 
-                ? `<span class="badge bg-light text-secondary border border-light-subtle rounded-3 font-monospace px-2 py-1 fw-bold" style="font-size: 0.7rem;">v${data}</span>`
-                : `<span class="badge bg-light text-muted border border-light-subtle rounded-3 font-monospace px-2 py-1 fw-normal" style="font-size: 0.7rem;">None</span>`;
-        }},
-        
-        // 6. Date Created (td only)
+                return `
+                    <span class="badge border ${currentStatus.classes} d-inline-flex align-items-center">
+                        <i class="fa-solid ${currentStatus.icon} me-1"></i>${label}
+                    </span>
+                `;
+            },
+            className: "no-wrap-column"
+        },
         {
-            data: "date_created", 
-            className: "text-center no-wrap-column", // Keeps your native configuration classes intact
-            createdCell: function (td) {
-                $(td).addClass('text-secondary small text-nowrap font-monospace');
+            data: "version_number",
+            className: "no-wrap-column",
+            render: function(data) {
+                return data
+                    ? `<span class="badge bg-light text-dark border font-monospace">v${$("<div>").text(data).html()}</span>`
+                    : `<span class="text-muted small">&mdash;</span>`;
             }
         },
-        
-        // 7. Date Completed
-        {data: "date_completed", className: "text-center no-wrap-column", visible: false},
-        
-        // 8. Actions Group (td only)
-        {data: function(data) {
-            return createDataTableBtns({
-                edit: true,
-                delete: true,
-                data: data.id, 
-                name: "feature",
-            });
-        }, className: "text-center"}
+        {
+            data: "date_created",
+            className: "text-muted small no-wrap-column",
+            render: function(data, type) {
+                if (type === "sort" || type === "type") return data || "";
+                return formatReadableDate(data);
+            }
+        },
+        {
+            data: function(data) {
+                return createDataTableBtns({
+                    edit: true,
+                    delete: true,
+                    data: data.id,
+                    name: "feature"
+                });
+            },
+            className: "text-end no-wrap-column",
+            orderable: false
+        }
     ],
 });
+
+function onFeatureMutated() {
+    if (typeof refreshTaskModuleAndFeatureOptions === "function") refreshTaskModuleAndFeatureOptions();
+    if (typeof loadDashboardCounts === "function") loadDashboardCounts();
+}
 
 createFrmSubmitHandler([
     {
         formId: feature.formId,
         utilityURL: feature.utilityUrl + "add.php",
         dataTable: featureTable,
-        modalId: feature.modalId
+        modalId: feature.modalId,
+        callback: onFeatureMutated
     },
     {
         formId: feature.formEditId,
         utilityURL: feature.utilityUrl + "update.php",
         dataTable: featureTable,
-        modalId: feature.modalEditId
+        modalId: feature.modalEditId,
+        callback: onFeatureMutated
     }
 ]);
 
 createDltRecordHandler({
     btnClass: ".btn-delete-feature",
     utilityURL: feature.utilityUrl + "delete.php",
-    dataTable: featureTable, 
+    dataTable: featureTable,
+    callback: onFeatureMutated
 });
 
 createEdtRecordHandler({

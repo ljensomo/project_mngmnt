@@ -58,7 +58,7 @@
     </div>
 
     <?php include 'includes/js-assets.html'; ?>
-    <script src="assets/js/login.js"></script>
+    <script src="assets/js/login.js?v=<?= filemtime('assets/js/login.js') ?>"></script>
 </body>
 
 </html>

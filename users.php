@@ -22,7 +22,7 @@
                         <h5 class="fw-bold mb-0 text-dark">
                             <i class="fas fa-users me-2 text-primary"></i>Users
                         </h5>
-                        <button type="button" class="btn btn-primary shadow-sm px-3" data-bs-toggle="modal" data-bs-target="#user-modal" style="border-radius: 8px;">
+                        <button type="button" class="btn btn-sm btn-primary rounded-pill px-3 shadow-sm" data-bs-toggle="modal" data-bs-target="#user-modal">
                             <i class="fas fa-plus me-1"></i> Add User
                         </button>
                     </div>

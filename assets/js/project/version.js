@@ -7,74 +7,87 @@ const version = {
     utilityUrl: "utilities/project-version/",
 }
 
-$("#a-version-project-id, #e-version-project-id").val(projectId);
+$("#a-version-project-id, #e-version-project-id").val(projectId).attr("value", projectId);
 
 let versionTable = initDataTable({
     tableId: version.tableId,
     ajaxUrl: version.utilityUrl + "get-all.php?pid=" + projectId,
     columns: [
         { data: "id", visible: false },
-        { 
-            data: "version_number", 
-            createdCell: function (td, cellData, rowData, row, col) {
-                $(td).addClass("fw-bold text-dark font-monospace");
-            }
+        {
+            data: function(data) {
+                const ver = $("<div>").text(data.version_number || "").html();
+                const created = formatReadableDate(data.date_created);
+                return `
+                    <div>
+                        <span class="fw-bold text-dark font-monospace d-block">v${ver}</span>
+                        <span class="text-muted d-block" style="font-size: 0.72rem;">${created}</span>
+                    </div>
+                `;
+            },
+            className: "no-wrap-column"
         },
-        { 
+        {
             data: "remarks",
             render: function(data) {
-                return data ? data : `<span class="text-muted opacity-50 small"><em>No remarks</em></span>`;
+                return data
+                    ? `<span class="text-secondary small">${$("<div>").text(data).html()}</span>`
+                    : `<span class="text-muted small">&mdash;</span>`;
             }
         },
         {
             data: "status",
+            className: "no-wrap-column",
             render: function(data, type, row) {
                 const statusConfig = {
-                    1: { icon: 'fa-code',           classes: 'bg-warning-subtle text-warning border-warning-subtle' }, // DEVELOPMENT
-                    2: { icon: 'fa-paper-plane',    classes: 'bg-info-subtle text-info border-info-subtle' },          // PUBLISHED
-                    3: { icon: 'fa-circle-check',   classes: 'bg-success-subtle text-success border-success-subtle' }, // ACTIVE
-                    4: { icon: 'fa-box-archive',     classes: 'bg-secondary-subtle text-secondary border-secondary-subtle' }, // ARCHIVED
-                    5: { icon: 'fa-ban',             classes: 'bg-danger-subtle text-danger border-danger-subtle' }     // WITHDRAWN
+                    1: { icon: "fa-code", classes: "bg-warning-subtle text-warning-emphasis border-warning-subtle" },
+                    2: { icon: "fa-paper-plane", classes: "bg-info-subtle text-info-emphasis border-info-subtle" },
+                    3: { icon: "fa-circle-check", classes: "bg-success-subtle text-success border-success-subtle" },
+                    4: { icon: "fa-box-archive", classes: "bg-secondary-subtle text-secondary border-secondary-subtle" },
+                    5: { icon: "fa-ban", classes: "bg-danger-subtle text-danger border-danger-subtle" }
                 };
-
-                const currentStatus = statusConfig[data] || { 
-                    icon: 'fa-circle-question', 
-                    classes: 'bg-light text-muted border-light-subtle' 
+                const currentStatus = statusConfig[data] || {
+                    icon: "fa-circle-question",
+                    classes: "bg-light text-muted border-light-subtle"
                 };
+                const label = $("<div>").text(row.status_name || "").html();
 
                 return `
-                    <span class="badge border rounded-3 d-inline-flex align-items-center fw-bold px-2 py-1 text-uppercase font-monospace fs-7" 
-                        style="letter-spacing: 0.5px; font-size: 0.7rem;">
-                        <i class="fa-solid ${currentStatus.icon} me-2" style="width: 12px; text-align: center;"></i> 
-                        ${row.status_name}
-                    </span>`.replace('class="badge border', `class="badge border ${currentStatus.classes}`);
+                    <span class="badge border ${currentStatus.classes} d-inline-flex align-items-center">
+                        <i class="fa-solid ${currentStatus.icon} me-1"></i>${label}
+                    </span>
+                `;
             }
         },
-        { 
+        {
             data: "target_date_release",
-            className: "text-secondary small"
-        },
-        { 
-            data: "date_released",
-            className: "text-secondary small",
-            render: function(data) {
-                return (data && data !== '0000-00-00') ? data : `<span class="badge bg-light text-muted border border-light-subtle rounded-3 font-monospace">PENDING</span>`;
+            className: "text-muted small no-wrap-column",
+            render: function(data, type) {
+                if (type === "sort" || type === "type") return data || "";
+                return (data && data !== "0000-00-00") ? formatReadableDate(data) : `&mdash;`;
             }
         },
-        { 
-            data: "date_created",
-            className: "text-secondary small"
+        {
+            data: "date_released",
+            className: "text-muted small no-wrap-column",
+            render: function(data, type) {
+                if (type === "sort" || type === "type") return data || "";
+                return (data && data !== "0000-00-00")
+                    ? formatReadableDate(data)
+                    : `<span class="badge bg-light text-muted border">Pending</span>`;
+            }
         },
         {
             data: function(data) {
                 return createDataTableBtns({
                     edit: true,
                     delete: true,
-                    data: data.id, 
-                    name: "version",
+                    data: data.id,
+                    name: "version"
                 });
-            }, 
-            className: "text-end pe-3" // Aligns perfectly under the text-end table header
+            },
+            className: "text-end no-wrap-column",
+            orderable: false
         }
     ],
 });
@@ -86,48 +99,55 @@ document.getElementById('version_bump_type').addEventListener('change', function
     const bumpType = this.value;
     const previewBadge = document.getElementById('version-preview');
     
-    // Clean string characters and extract components: [1, 0, 0]
     let parts = currentLatestVersion.replace('v', '').split('.').map(Number);
-    
-    if(parts.length !== 3) parts = [1, 0, 0]; // Safe recovery fallback
+    if (parts.length !== 3) parts = [1, 0, 0];
+
+    let major = parts[0];
     let minor = parts[1];
-    let patch = parts[2]
-    // Semantic Calculation Calculations
-    if (bumpType === 'major') {
+    let patch = parts[2];
+
+    if (bumpType === 'major' || bumpType === '1') {
         major += 1;
         minor = 0;
         patch = 0;
-    } else if (bumpType === 'minor') {
+    } else if (bumpType === 'minor' || bumpType === '2') {
         minor += 1;
         patch = 0;
-    } else if (bumpType === 'patch') {
+    } else if (bumpType === 'patch' || bumpType === '3') {
         patch += 1;
     }
 
-    const calculatedVersion = `v${major}.${minor}.${patch}`;
-    
-    previewBadge.textContent = calculatedVersion;
+    previewBadge.textContent = `v${major}.${minor}.${patch}`;
 });
+
+function onVersionMutated() {
+    if (typeof refreshProjectVersionsDropdown === "function") refreshProjectVersionsDropdown();
+    if (typeof moduleTable !== "undefined") reloadDataTable(moduleTable);
+    if (typeof featureTable !== "undefined") reloadDataTable(featureTable);
+}
 
 createFrmSubmitHandler([
     {
         formId: version.formId,
         utilityURL: version.utilityUrl + "add.php",
         dataTable: versionTable,
-        modalId: version.modalId
+        modalId: version.modalId,
+        callback: onVersionMutated
     },
     {
         formId: version.formEditId,
         utilityURL: version.utilityUrl + "update.php",
         dataTable: versionTable,
-        modalId: version.modalEditId
+        modalId: version.modalEditId,
+        callback: onVersionMutated
     }
 ]);
 
 createDltRecordHandler({
     btnClass: ".btn-delete-version",
     utilityURL: version.utilityUrl + "delete.php",
-    dataTable: versionTable, 
+    dataTable: versionTable,
+    callback: onVersionMutated
 });
 
 createEdtRecordHandler({

@@ -1,35 +1,34 @@
 <div id="features-tab" style="display: none;">
-    <div class="d-flex justify-content-between align-items-center mb-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <div>
-            <h5 class="card-title mb-0 text-dark fw-bold">Module Features</h5>
             <div class="d-flex align-items-center gap-2">
-                <p class="text-muted small mb-0">Track specific functional requirements, user capabilities, and release milestones per component branch.</p>
+                <h6 class="mb-0 fw-bold text-dark">Module Features</h6>
                 <button type="button" class="btn p-0 text-muted border-0 bg-transparent lh-1" data-bs-toggle="modal" data-bs-target="#feature-guide-modal" title="View Feature Guide">
-                    <i class="fa-solid fa-circle-question text-primary opacity-75 small-hover"></i>
+                    <i class="fa-solid fa-circle-question text-primary opacity-75"></i>
                 </button>
             </div>
+            <p class="text-muted small mb-0">Specific capabilities linked to modules and release versions.</p>
         </div>
-        
+
         <button type="button" class="btn btn-sm btn-primary rounded-pill px-3 shadow-sm" data-bs-toggle="modal" data-bs-target="#feature-modal">
             <i class="fas fa-plus me-1"></i> New Feature
         </button>
     </div>
 
-    <div class="table-responsive bg-white rounded-3 border border-light-subtle">
-        <table id="feature-table" class="table align-middle mb-0" style="width:100%;">
-            <thead class="table-light text-uppercase tracking-wider small fw-bold" style="font-size: 0.75rem;">
+    <div class="table-responsive">
+        <table id="feature-table" class="table table-hover align-middle mb-0" style="width: 100%;">
+            <thead>
                 <tr>
-                    <th class="ps-3 text-muted" style="width: 60px;">ID</th>
-                    <th class="text-muted" style="width: 150px;">Module</th>
-                    <th class="text-muted">Feature / Requirement</th>
-                    <th class="text-muted">Description</th>
-                    <th class="text-muted" style="width: 140px;">Status</th>
-                    <th class="text-muted" style="width: 110px;">Version</th>
-                    <th class="text-muted" style="width: 130px;">Date Added</th>
-                    <th class="text-muted" style="width: 130px;">Completed</th>
-                    <th class="pe-3 text-end text-muted" style="width: 100px;">Actions</th>
+                    <th>ID</th>
+                    <th>Feature</th>
+                    <th>Module</th>
+                    <th>Status</th>
+                    <th>Version</th>
+                    <th>Date Added</th>
+                    <th class="text-end">Actions</th>
                 </tr>
             </thead>
-            </table>
+            <tbody></tbody>
+        </table>
     </div>
 </div>

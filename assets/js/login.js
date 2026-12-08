@@ -9,13 +9,34 @@ $("#login-form").on("submit", function(event) {
         processData: false,
         dataType: "json",
     }).done(function(response) {
-        if(response.success){
+        if (response.success) {
             window.location.href = "projects.php";
-        }else{
-            Swal.fire("LOGIN ERROR!", response.message, "error");
+        } else {
+            Swal.fire({
+                toast: true,
+                position: "top-end",
+                icon: "error",
+                title: "Sign In Failed",
+                text: response.message || "Invalid username or password.",
+                showConfirmButton: false,
+                showCloseButton: true,
+                timer: 4000,
+                timerProgressBar: true,
+                customClass: { popup: "pms-toast-popup" }
+            });
         }
-    }).fail(function(jqXHR, textStatus, errorThrown) {
-        console.error("Error: " + textStatus + " - " + errorThrown);
-        Swal.fire("ERROR!", "Error while logging in.", "error");
+    }).fail(function() {
+        Swal.fire({
+            toast: true,
+            position: "top-end",
+            icon: "error",
+            title: "Connection Error",
+            text: "Unable to sign in right now. Please try again.",
+            showConfirmButton: false,
+            showCloseButton: true,
+            timer: 4000,
+            timerProgressBar: true,
+            customClass: { popup: "pms-toast-popup" }
+        });
     });
 });

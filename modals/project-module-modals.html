@@ -1,6 +1,6 @@
 <!-- Add Modal -->
 <div class="modal fade" id="module-modal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-labelledby="staticBackdropLabel" aria-hidden="true">
-    <div class="modal-dialog">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
         <div class="modal-content border-1 shadow-lg" style="border-radius: 16px;">
             <div class="modal-header border-bottom-0 pb-0 mt-2">
                 <div class="d-flex align-items-center">
@@ -34,15 +34,37 @@
 
                         <div class="col-12">
                             <label class="form-label small fw-bold text-muted text-uppercase">Description</label>
-                            <textarea class="form-control bg-light border-0 py-2 shadow-none" name="description" placeholder="Briefly explain the module's scope..." rows="4" required style="border-radius: 8px;"></textarea>
+                            <textarea class="form-control bg-light border-0 py-2 shadow-none" name="description" placeholder="Briefly explain the module's scope..." rows="3" required style="border-radius: 8px;"></textarea>
+                        </div>
+
+                        <div class="col-12 pt-2 border-top">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <div>
+                                    <label class="form-label small fw-bold text-muted text-uppercase mb-0">
+                                        Features <span class="text-lowercase fw-normal">(optional)</span>
+                                    </label>
+                                    <span class="d-block text-muted" style="font-size: 0.75rem;">
+                                        Features added here will inherit the module&apos;s target version.
+                                    </span>
+                                </div>
+                                <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3" id="btn-add-module-feature-row">
+                                    <i class="fas fa-plus me-1"></i>Add Feature
+                                </button>
+                            </div>
+
+                            <div id="module-features-empty" class="text-muted small bg-light rounded-3 px-3 py-2">
+                                No features added yet. Click <strong>Add Feature</strong> to create features along with this module.
+                            </div>
+
+                            <div id="module-features-container" class="d-flex flex-column gap-2"></div>
                         </div>
                     </div>
                 </div>
 
                 <div class="modal-footer border-top-0 pt-0 pb-4 pe-4">
-                    <button type="button" class="btn fw-semibold rounded-pill px-3 btn-outline-secondary" data-bs-dismiss="modal">Discard</button>
-                    <button type="submit" class="btn btn-success px-4 fw-bold shadow-sm rounded-pill px-3">
-                        <i class="fas fa-plus me-2"></i>Create Module
+                    <button type="button" class="btn btn-sm btn-light border rounded-pill px-4" data-bs-dismiss="modal">Discard</button>
+                    <button type="submit" class="btn btn-sm btn-primary rounded-pill px-4 fw-semibold shadow-sm">
+                        <i class="fas fa-plus me-1"></i>Create Module
                     </button>
                 </div>
             </form>
@@ -97,9 +119,9 @@
                 </div>
 
                 <div class="modal-footer border-top-0 pt-0 pb-4 pe-4">
-                    <button type="button" class="btn btn-link text-decoration-none text-muted fw-semibold" data-bs-dismiss="modal">Discard</button>
-                    <button type="submit" class="btn btn-primary px-4 fw-bold shadow-sm" style="border-radius: 8px;">
-                        <i class="fas fa-save me-2"></i>Save Changes
+                    <button type="button" class="btn btn-sm btn-light border rounded-pill px-4" data-bs-dismiss="modal">Discard</button>
+                    <button type="submit" class="btn btn-sm btn-primary rounded-pill px-4 fw-semibold shadow-sm">
+                        <i class="fas fa-save me-1"></i>Save Changes
                     </button>
                 </div>
             </form>

@@ -24,7 +24,7 @@
                     <h4 class="fw-bold">Phase Requirements</h4>
                     <p class="text-muted small">Configure the global workflow for project lifecycle stages.</p>
                 </div>
-                <button class="btn btn-primary rounded-pill px-4 shadow-sm">
+                <button class="btn btn-sm btn-primary rounded-pill px-3 shadow-sm">
                     <i class="fas fa-save me-1"></i> Save Configuration
                 </button>
             </div>

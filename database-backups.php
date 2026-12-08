@@ -22,7 +22,7 @@
                         <h5 class="fw-bold mb-0 text-dark">
                             <i class="fas fa-database me-2 text-primary"></i>Database Backups
                         </h5>
-                        <button type="button" class="btn btn-primary shadow-sm px-3" id="btn-generate-backup" style="border-radius: 8px;">
+                        <button type="button" class="btn btn-sm btn-primary rounded-pill px-3 shadow-sm" id="btn-generate-backup">
                             <i class="fas fa-plus me-1"></i> New Backup
                         </button>
                     </div>
@@ -55,7 +55,7 @@
 
     <!-- custom scripts -->
     <script src="assets/js/utilities.js?v=<?= filemtime('assets/js/utilities.js') ?>"></script>
-    <script src="assets/js/database-backup.js"></script>
+    <script src="assets/js/database-backup.js?v=<?= filemtime('assets/js/database-backup.js') ?>"></script>
     
 </body>
 
