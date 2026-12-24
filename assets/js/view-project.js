@@ -2,6 +2,8 @@ const projectId = $("#project-id").val();
 let currentProjectData = null;
 let currentPhaseId = 1;
 let projectStakeholdersMap = {};
+let stakeholderSuggestionsList = [];
+let stakeholderActiveIndex = -1;
 
 $("#a-task-project-id, #e-task-project-id, #a-module-project-id, #e-module-project-id, #a-feature-project-id, #e-feature-project-id, #milestone-project-id, #stakeholder-project-id, #note-project-id")
     .val(projectId)
@@ -92,6 +94,8 @@ function loadProjectDetails() {
         renderRepoPathOverview(data.repo_path, data.repo_status);
         generateMilestoneStepper();
         if (typeof loadProjectGitStatus === "function") loadProjectGitStatus();
+        const activeTabHref = $("#projectTabs .project-nav-link.active").attr("href") || "#tasks";
+        syncHeaderQuickChips(activeTabHref, activeHeaderJumpEl);
     });
 }
 
@@ -359,6 +363,7 @@ function refreshProjectTechDatalist() {
 // Initial loads
 loadProjectDetails();
 loadStakeholders();
+loadStakeholderSuggestions();
 loadProjectNotes();
 loadDashboardCounts();
 
@@ -402,17 +407,53 @@ $.ajax({
     if (selected) $editPhase.val(selected);
 });
 
-function switchProjectWorkspaceTab(tabHref) {
+let activeHeaderJumpEl = null;
+
+function syncHeaderQuickChips(tabHref, clickedEl) {
+    $(".pms-quick-chip, .pms-chip-sublink, .pms-overview-jump-btn")
+        .removeClass("is-active")
+        .attr("aria-pressed", "false");
+
+    const $subMatches = $(`.pms-chip-sublink[data-jump-tab="${tabHref}"]`);
+    if ($subMatches.length > 0) {
+        $subMatches.addClass("is-active").attr("aria-pressed", "true");
+        $("#header-work-pill").addClass("is-active");
+        return;
+    }
+
+    if (clickedEl && $(clickedEl).attr("data-jump-tab") === tabHref) {
+        $(clickedEl).addClass("is-active").attr("aria-pressed", "true");
+        return;
+    }
+
+    if (tabHref === "#git" && $("#header-repo-pill").attr("data-jump-tab") === "#git") {
+        $("#header-repo-pill").addClass("is-active").attr("aria-pressed", "true");
+        return;
+    }
+
+    if (tabHref === "#overview") {
+        $("#btn-header-overview").addClass("is-active").attr("aria-pressed", "true");
+    }
+}
+
+function switchProjectWorkspaceTab(tabHref, options = {}) {
     const $link = $(`#projectTabs .project-nav-link[href="${tabHref}"]`);
     if ($link.length === 0) return;
 
-    bootstrap.Tab.getOrCreateInstance($link[0]).show();
+    activeHeaderJumpEl = options.sourceEl || null;
+    if (typeof bootstrap !== "undefined" && bootstrap.Tab) {
+        bootstrap.Tab.getOrCreateInstance($link[0]).show();
+    }
     $link.trigger("click");
 
-    const tabsEl = document.getElementById("projectTabs");
-    if (tabsEl) {
-        tabsEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
-    }
+    const scrollSelector = options.scrollTarget;
+    setTimeout(function() {
+        const scrollEl = (scrollSelector && document.querySelector(scrollSelector))
+            || document.getElementById("projectTabs");
+        if (scrollEl) {
+            scrollEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        }
+    }, 60);
 }
 
 $(document).on("click", "#btn-toggle-description", function() {
@@ -423,14 +464,25 @@ $(document).on("click", "#btn-toggle-description", function() {
 
 $(document).on("click", "[data-jump-tab]", function() {
     const target = $(this).attr("data-jump-tab");
+    const scrollTarget = $(this).attr("data-scroll-target") || "";
     if (target) {
-        switchProjectWorkspaceTab(target);
+        switchProjectWorkspaceTab(target, { sourceEl: this, scrollTarget: scrollTarget });
     }
 });
 
 // Navigation tabs handler
 $(document).on("click", ".project-nav-link", function(e) {
     e.preventDefault();
+
+    const paneSelector = $(this).attr("href") || "#tasks";
+    const isProgrammaticFromHeader = Boolean(activeHeaderJumpEl && $(activeHeaderJumpEl).attr("data-jump-tab") === paneSelector);
+
+    if (typeof bootstrap !== "undefined" && bootstrap.Tab) {
+        bootstrap.Tab.getOrCreateInstance(this).show();
+    } else if (paneSelector.startsWith("#")) {
+        $(".tab-content > .tab-pane").removeClass("active show");
+        $(paneSelector).addClass("active show");
+    }
 
     $(".project-nav-link").each(function() {
         $(this).removeClass("active").removeAttr("aria-current");
@@ -441,6 +493,9 @@ $(document).on("click", ".project-nav-link", function(e) {
     $(this).addClass("active").attr("aria-current", "page");
     const activeTargetId = $(this).data("tab-target");
     if (activeTargetId) $("#" + activeTargetId).show();
+
+    syncHeaderQuickChips(paneSelector, isProgrammaticFromHeader ? activeHeaderJumpEl : null);
+    activeHeaderJumpEl = null;
 
     if ($.fn.dataTable) {
         $.fn.dataTable.tables({ visible: true, api: true }).columns.adjust().responsive.recalc();
@@ -489,6 +544,98 @@ $(document).on("click", "#btn-milestone-update", function(e) {
     });
 });
 
+// Load searchable stakeholder & user suggestions
+function loadStakeholderSuggestions() {
+    $.ajax({
+        url: "utilities/project-stakeholder/get-suggestions.php",
+        type: "GET",
+        data: { pid: projectId },
+        dataType: "json"
+    }).done(function(res) {
+        stakeholderSuggestionsList = res && Array.isArray(res.data) ? res.data : [];
+    });
+}
+
+function hideStakeholderSuggestions() {
+    $("#stakeholder-suggestions-menu").removeClass("show").empty();
+    stakeholderActiveIndex = -1;
+}
+
+function renderStakeholderSuggestions(query) {
+    const $menu = $("#stakeholder-suggestions-menu");
+    const term = String(query || "").trim().toLowerCase();
+
+    const matches = stakeholderSuggestionsList.filter(function(item) {
+        if (!term) return true;
+        return [item.name, item.role, item.email, item.username, item.source]
+            .some(v => String(v || "").toLowerCase().includes(term));
+    }).slice(0, 12);
+
+    $menu.empty();
+    stakeholderActiveIndex = -1;
+
+    if (matches.length === 0) {
+        if (term !== "") {
+            $menu.html(`
+                <div class="px-3 py-2 text-muted small">
+                    <i class="fas fa-plus-circle text-primary me-1"></i>
+                    Create new stakeholder: <strong class="text-dark">${escapeHtml(query.trim())}</strong>
+                </div>
+            `).addClass("show");
+        } else {
+            $menu.removeClass("show");
+        }
+        return;
+    }
+
+    matches.forEach(function(item, idx) {
+        const isUser = item.source === "User";
+        const badgeClass = isUser
+            ? "bg-info-subtle text-info-emphasis border-info-subtle"
+            : "bg-primary-subtle text-primary border-primary-subtle";
+        const subParts = [];
+        if (item.role) subParts.push(escapeHtml(item.role));
+        if (item.email) subParts.push(escapeHtml(item.email));
+        if (!item.role && !item.email && item.username) subParts.push("@" + escapeHtml(item.username));
+        const subHtml = subParts.length > 0
+            ? `<div class="text-muted text-truncate" style="font-size: 0.73rem;">${subParts.join(" &middot; ")}</div>`
+            : "";
+
+        const addedBadge = item.in_project
+            ? `<span class="badge bg-light text-secondary border ms-1" style="font-size: 0.62rem !important; padding: 0.2em 0.45em !important;">In Project</span>`
+            : "";
+
+        const $row = $(`
+            <button type="button" class="dropdown-item pms-autocomplete-item text-start" role="option" data-idx="${idx}">
+                <div class="min-w-0 flex-grow-1">
+                    <div class="fw-semibold text-dark small text-truncate">${escapeHtml(item.name)}${addedBadge}</div>
+                    ${subHtml}
+                </div>
+                <span class="badge border ${badgeClass} flex-shrink-0" style="font-size: 0.64rem !important; padding: 0.22em 0.55em !important;">
+                    ${escapeHtml(item.source)}
+                </span>
+            </button>
+        `);
+        $row.data("suggestion", item);
+        $menu.append($row);
+    });
+
+    $menu.addClass("show");
+}
+
+function selectStakeholderSuggestion(item) {
+    if (!item) return;
+    $("#stakeholder-name").val(item.name || "");
+    const isAddMode = ($("#stakeholder-id").val() || "").trim() === "";
+    if (item.role && (isAddMode || $("#stakeholder-role").val().trim() === "")) {
+        $("#stakeholder-role").val(item.role);
+    }
+    if (item.email && (isAddMode || $("#stakeholder-email").val().trim() === "")) {
+        $("#stakeholder-email").val(item.email);
+    }
+    hideStakeholderSuggestions();
+}
+
 // Open stakeholder modal (Add mode)
 $(document).on("click", "#btn-add-stakeholder", function() {
     $("#stakeholder-form")[0].reset();
@@ -497,7 +644,50 @@ $(document).on("click", "#btn-add-stakeholder", function() {
     $("#stakeholder-status").val("Active");
     $("#stakeholderModalLabel").html('<i class="fas fa-user-plus me-2 text-primary"></i>Add Stakeholder');
     $("#stakeholder-submit-btn").text("Add Stakeholder");
+    hideStakeholderSuggestions();
+    loadStakeholderSuggestions();
     $("#stakeholder-modal").modal("show");
+});
+
+// Searchable stakeholder name input interactions
+$(document).on("focus input", "#stakeholder-name", function() {
+    renderStakeholderSuggestions($(this).val());
+});
+
+$(document).on("keydown", "#stakeholder-name", function(e) {
+    const $menu = $("#stakeholder-suggestions-menu");
+    if (!$menu.hasClass("show")) return;
+
+    const $items = $menu.find(".pms-autocomplete-item");
+    if ($items.length === 0) return;
+
+    if (e.key === "ArrowDown") {
+        e.preventDefault();
+        stakeholderActiveIndex = (stakeholderActiveIndex + 1) % $items.length;
+        $items.removeClass("is-highlighted").eq(stakeholderActiveIndex).addClass("is-highlighted")[0].scrollIntoView({ block: "nearest" });
+    } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        stakeholderActiveIndex = (stakeholderActiveIndex - 1 + $items.length) % $items.length;
+        $items.removeClass("is-highlighted").eq(stakeholderActiveIndex).addClass("is-highlighted")[0].scrollIntoView({ block: "nearest" });
+    } else if (e.key === "Enter" && stakeholderActiveIndex >= 0) {
+        e.preventDefault();
+        selectStakeholderSuggestion($items.eq(stakeholderActiveIndex).data("suggestion"));
+    } else if (e.key === "Escape") {
+        hideStakeholderSuggestions();
+    }
+});
+
+$(document).on("mousedown", ".pms-autocomplete-item", function(e) {
+    e.preventDefault();
+    selectStakeholderSuggestion($(this).data("suggestion"));
+});
+
+$(document).on("blur", "#stakeholder-name", function() {
+    setTimeout(hideStakeholderSuggestions, 150);
+});
+
+$(document).on("hidden.bs.modal", "#stakeholder-modal", function() {
+    hideStakeholderSuggestions();
 });
 
 // Clickable stakeholder chip -> open Edit Stakeholder modal
@@ -515,6 +705,8 @@ $(document).on("click", ".stakeholder-chip", function(e) {
     $("#stakeholder-status").val(String(item.status || "Active").toLowerCase() === "inactive" ? "Inactive" : "Active");
     $("#stakeholderModalLabel").html('<i class="fas fa-user-pen me-2 text-primary"></i>Edit Stakeholder');
     $("#stakeholder-submit-btn").text("Save Changes");
+    hideStakeholderSuggestions();
+    loadStakeholderSuggestions();
     $("#stakeholder-modal").modal("show");
 });
 

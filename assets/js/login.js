@@ -10,7 +10,7 @@ $("#login-form").on("submit", function(event) {
         dataType: "json",
     }).done(function(response) {
         if (response.success) {
-            window.location.href = "projects.php";
+            window.location.href = "dashboard.php";
         } else {
             Swal.fire({
                 toast: true,

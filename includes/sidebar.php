@@ -13,9 +13,9 @@
 ?>
 <nav class="sidebar" id="app-sidebar" aria-label="Main navigation">
     <div class="sidebar-brand">
-        <a href="projects.php" class="sidebar-brand-link">
+        <a href="dashboard.php" class="sidebar-brand-link">
             <span class="sidebar-brand-icon">
-                <i class="fas fa-layer-group"></i>
+                <img src="assets/img/logo-lj.svg" alt="DevPanel Logo" width="30" height="30">
             </span>
             <span class="sidebar-brand-title">DevPanel</span>
         </a>
@@ -27,7 +27,7 @@
     <div class="sidebar-body">
         <ul class="nav flex-column sidebar-nav">
             <li class="nav-item">
-                <a class="nav-link <?= isSidebarActive('index.php', $current) ?>" href="#" title="Dashboard">
+                <a class="nav-link <?= isSidebarActive(['dashboard.php', 'index.php'], $current) ?>" href="dashboard.php" title="Dashboard">
                     <span class="sidebar-icon"><i class="fas fa-tachometer-alt"></i></span>
                     <span class="sidebar-label">Dashboard</span>
                 </a>

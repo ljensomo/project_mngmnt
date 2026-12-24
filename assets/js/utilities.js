@@ -260,7 +260,7 @@ function frmSubmitHandler(parameter){
                 if (parameter.callback) parameter.callback(response);
 
                 showToast({
-                    type: "success",
+                    type: response.toastType || "success",
                     title: response.title,
                     message: response.message || "Your changes have been saved."
                 });
@@ -672,15 +672,16 @@ function validateRepoPathStatus(pathValue, statusSelector) {
         if (folderPickerMode === "configure" && folderPickerConfigureOptions) {
             const opts = folderPickerConfigureOptions;
             const pathToSave = selectedPath === null ? "" : String(selectedPath || "").trim();
-            setFolderPickerSaving(true, selectedPath === null ? "Clearing..." : "Saving Path...");
+            setFolderPickerSaving(true, selectedPath === null ? (opts.clearingLabel || "Clearing...") : (opts.savingLabel || "Saving Path..."));
+
+            const payload = typeof opts.buildPayload === "function"
+                ? opts.buildPayload(pathToSave)
+                : { id: opts.projectId, repo_path: pathToSave };
 
             $.ajax({
-                url: "utilities/project/update-repo-path.php",
+                url: opts.saveUrl || "utilities/project/update-repo-path.php",
                 type: "POST",
-                data: {
-                    id: opts.projectId,
-                    repo_path: pathToSave
-                },
+                data: payload,
                 dataType: "json"
             }).done(function(response) {
                 if (response && response.success) {
@@ -690,21 +691,21 @@ function validateRepoPathStatus(pathValue, statusSelector) {
                     }
                     showToast({
                         type: "success",
-                        title: pathToSave ? "Repository Configured" : "Path Cleared",
-                        message: response.message || "Local repository path updated."
+                        title: pathToSave ? (opts.savedTitle || "Folder Configured") : (opts.clearedTitle || "Path Cleared"),
+                        message: response.message || "Folder path updated."
                     });
                 } else {
                     showToast({
                         type: "error",
                         title: "Update Failed",
-                        message: (response && response.message) || "Failed to save local folder path."
+                        message: (response && response.message) || "Failed to save folder path."
                     });
                 }
             }).fail(function() {
                 showToast({
                     type: "error",
                     title: "Request Failed",
-                    message: "Unable to save local folder path."
+                    message: "Unable to save folder path."
                 });
             }).always(function() {
                 setFolderPickerSaving(false);
@@ -720,17 +721,36 @@ function validateRepoPathStatus(pathValue, statusSelector) {
         hideFolderPickerModalCleanly();
     }
 
-    window.openProjectRepoConfigurator = function(options) {
+    window.openFolderConfigurator = function(options) {
+        const opts = options || {};
         folderPickerMode = "configure";
         folderPickerTargetInput = null;
         folderPickerTargetStatus = null;
-        folderPickerConfigureOptions = options || {};
+        folderPickerConfigureOptions = opts;
 
-        $("#folderPickerModalLabel").text("Configure Local Repository Folder");
-        const hasExisting = Boolean(options && options.currentPath && String(options.currentPath).trim() !== "");
-        $("#btn-clear-folder-picker").toggle(hasExisting);
+        $("#folderPickerModalLabel").text(opts.title || "Select Local Folder");
+        const $clearBtn = $("#btn-clear-folder-picker");
+        $clearBtn.html(`<i class="fas fa-times me-1"></i>${escapePickerHtml(opts.clearLabel || "Clear Path")}`);
 
-        showFolderPickerModal(options && options.currentPath ? options.currentPath : "");
+        const showClear = opts.showClear !== undefined
+            ? Boolean(opts.showClear)
+            : Boolean(opts.currentPath && String(opts.currentPath).trim() !== "");
+        $clearBtn.toggle(showClear);
+
+        showFolderPickerModal(opts.currentPath ? opts.currentPath : "");
+    };
+
+    window.openProjectRepoConfigurator = function(options) {
+        const opts = options || {};
+        window.openFolderConfigurator({
+            title: "Configure Local Repository Folder",
+            currentPath: opts.currentPath || "",
+            projectId: opts.projectId,
+            saveUrl: "utilities/project/update-repo-path.php",
+            savedTitle: "Repository Configured",
+            clearedTitle: "Path Cleared",
+            onSaved: opts.onSaved
+        });
     };
 
     $(document).on("click", ".btn-browse-repo-path", function() {

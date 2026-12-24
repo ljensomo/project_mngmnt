@@ -92,38 +92,111 @@ let versionTable = initDataTable({
     ],
 });
 
-// Example data state fetched from your backend data-attributes or latest record row
-const currentLatestVersion = "v0.0.0"; 
+let versionBranchManuallyEdited = false;
 
-document.getElementById('version_bump_type').addEventListener('change', function() {
-    const bumpType = this.value;
-    const previewBadge = document.getElementById('version-preview');
-    
-    let parts = currentLatestVersion.replace('v', '').split('.').map(Number);
-    if (parts.length !== 3) parts = [1, 0, 0];
+function getNextVersionPreview(bumpType) {
+    const rows = versionTable && typeof versionTable.rows === "function"
+        ? versionTable.rows().data().toArray()
+        : [];
 
-    let major = parts[0];
-    let minor = parts[1];
-    let patch = parts[2];
+    if (!rows || rows.length === 0) {
+        return "v1.0.0";
+    }
 
-    if (bumpType === 'major' || bumpType === '1') {
+    let latest = "0.0.0";
+    let maxId = -1;
+    rows.forEach(function(r) {
+        const rid = Number(r.id) || 0;
+        if (rid >= maxId && r.version_number) {
+            maxId = rid;
+            latest = String(r.version_number).replace(/^v/i, "");
+        }
+    });
+
+    const parts = latest.split(".").map(n => parseInt(n, 10) || 0);
+    let major = parts[0] ?? 0;
+    let minor = parts[1] ?? 0;
+    let patch = parts[2] ?? 0;
+
+    if (bumpType === "major" || bumpType === "1") {
         major += 1;
         minor = 0;
         patch = 0;
-    } else if (bumpType === 'minor' || bumpType === '2') {
+    } else if (bumpType === "minor" || bumpType === "2") {
         minor += 1;
         patch = 0;
-    } else if (bumpType === 'patch' || bumpType === '3') {
+    } else {
         patch += 1;
     }
 
-    previewBadge.textContent = `v${major}.${minor}.${patch}`;
+    return `v${major}.${minor}.${patch}`;
+}
+
+function syncVersionBranchModalState() {
+    const bumpType = $("#version_bump_type").val() || "3";
+    const nextVersion = getNextVersionPreview(bumpType);
+    $("#version-preview").text(nextVersion);
+
+    if (!versionBranchManuallyEdited) {
+        $("#version-git-branch").val(nextVersion);
+    }
+
+    const repoStatus = typeof currentProjectData !== "undefined" && currentProjectData
+        ? currentProjectData.repo_status
+        : null;
+    const isGitRepo = Boolean(repoStatus && repoStatus.is_git);
+
+    const $toggle = $("#version-create-git-branch");
+    const $branchRow = $("#version-git-branch-row");
+    const $hint = $("#version-git-repo-hint");
+
+    if (isGitRepo) {
+        $toggle.prop("disabled", false);
+        $hint.removeClass("text-warning-emphasis").addClass("text-muted")
+            .text("Creates and switches to this branch in the project's Git repository.");
+        $branchRow.toggle($toggle.is(":checked"));
+    } else {
+        $toggle.prop("checked", false).prop("disabled", true);
+        $branchRow.hide();
+        $hint.removeClass("text-muted").addClass("text-warning-emphasis")
+            .text("No valid Git repository configured. Version will still be saved in the database.");
+    }
+}
+
+$("#version_bump_type").on("change", function() {
+    const nextVersion = getNextVersionPreview(this.value);
+    $("#version-preview").text(nextVersion);
+    if (!versionBranchManuallyEdited) {
+        $("#version-git-branch").val(nextVersion);
+    }
+});
+
+$("#version-git-branch").on("input", function() {
+    versionBranchManuallyEdited = $(this).val().trim() !== "";
+});
+
+$("#version-create-git-branch").on("change", function() {
+    $("#version-git-branch-row").toggle(this.checked);
+});
+
+$(version.modalId).on("show.bs.modal", function() {
+    versionBranchManuallyEdited = false;
+    const isGitRepo = Boolean(
+        typeof currentProjectData !== "undefined" &&
+        currentProjectData &&
+        currentProjectData.repo_status &&
+        currentProjectData.repo_status.is_git
+    );
+    $("#version-create-git-branch").prop("checked", isGitRepo);
+    syncVersionBranchModalState();
 });
 
 function onVersionMutated() {
     if (typeof refreshProjectVersionsDropdown === "function") refreshProjectVersionsDropdown();
     if (typeof moduleTable !== "undefined") reloadDataTable(moduleTable);
     if (typeof featureTable !== "undefined") reloadDataTable(featureTable);
+    if (typeof loadProjectGitStatus === "function") loadProjectGitStatus();
+    if (typeof loadGitReferenceOptions === "function") loadGitReferenceOptions();
 }
 
 createFrmSubmitHandler([

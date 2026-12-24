@@ -72,7 +72,7 @@
                     <!-- Slim Quick-Glance Summary Strip -->
                     <div class="pms-header-strip mt-3 pt-2 border-top d-flex flex-wrap align-items-center justify-content-between gap-2">
                         <div class="d-flex flex-wrap align-items-center gap-2">
-                            <button type="button" class="pms-quick-chip" id="header-phase-pill" data-jump-tab="#overview" title="View all 7 SDLC phases and dates">
+                            <button type="button" class="pms-quick-chip" id="header-phase-pill" data-jump-tab="#overview" data-scroll-target="#project-milestones-stepper" title="View all 7 SDLC phases and dates">
                                 <i class="fas fa-route text-primary"></i>
                                 <span id="header-phase-text">Phase 1/7</span>
                                 <span class="pms-mini-progress" aria-hidden="true">
@@ -80,27 +80,35 @@
                                 </span>
                             </button>
 
-                            <span class="pms-quick-chip pms-quick-chip-static">
+                            <span class="pms-quick-chip is-active" id="header-work-pill">
                                 <i class="fas fa-layer-group text-primary"></i>
-                                <span>
-                                    <strong class="text-dark" id="tasks-count">0</strong> open tasks &middot;
-                                    <strong class="text-dark" id="modules-count">0</strong> modules &middot;
-                                    <strong class="text-dark" id="features-count">0</strong> features
+                                <span class="d-inline-flex align-items-center flex-wrap gap-1">
+                                    <button type="button" class="pms-chip-sublink is-active" data-jump-tab="#tasks" title="View project tasks">
+                                        <strong id="tasks-count">0</strong> open tasks
+                                    </button>
+                                    <span class="text-muted">&middot;</span>
+                                    <button type="button" class="pms-chip-sublink" data-jump-tab="#modules" title="View project modules">
+                                        <strong id="modules-count">0</strong> modules
+                                    </button>
+                                    <span class="text-muted">&middot;</span>
+                                    <button type="button" class="pms-chip-sublink" data-jump-tab="#features" title="View project features">
+                                        <strong id="features-count">0</strong> features
+                                    </button>
                                 </span>
                             </span>
 
-                            <button type="button" class="pms-quick-chip" data-jump-tab="#overview" title="View and manage project stakeholders">
+                            <button type="button" class="pms-quick-chip" id="header-stakeholders-pill" data-jump-tab="#overview" data-scroll-target="#project-stakeholders-list" title="View and manage project stakeholders">
                                 <i class="fas fa-user-group text-primary"></i>
                                 <span><strong class="text-dark" id="header-stakeholders-count">0</strong> stakeholders</span>
                             </button>
 
-                            <button type="button" class="pms-quick-chip" id="header-repo-pill" data-jump-tab="#overview" title="View local repository setup">
+                            <button type="button" class="pms-quick-chip" id="header-repo-pill" data-jump-tab="#overview" data-scroll-target="#project-repo-path-display" title="View local repository setup">
                                 <i class="fas fa-folder-tree text-muted"></i>
                                 <span id="header-repo-text">No codebase linked</span>
                             </button>
                         </div>
 
-                        <button type="button" class="btn btn-sm btn-light border rounded-pill px-3" data-jump-tab="#overview">
+                        <button type="button" class="btn btn-sm btn-light border rounded-pill px-3 pms-overview-jump-btn" id="btn-header-overview" data-jump-tab="#overview">
                             <i class="fas fa-circle-info me-1 text-primary"></i>Overview &amp; Milestones
                         </button>
                     </div>
