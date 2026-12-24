@@ -13,6 +13,7 @@ $stakeholder->setProjectId(intval($_POST['project_id']));
 $stakeholder->setName(trim($_POST['name']));
 $stakeholder->setRole(isset($_POST['role']) && trim($_POST['role']) !== '' ? trim($_POST['role']) : null);
 $stakeholder->setEmail(isset($_POST['email']) && trim($_POST['email']) !== '' ? trim($_POST['email']) : null);
+$stakeholder->setStatus($_POST['status'] ?? 'Active');
 
 if ($stakeholder->add()) {
     echo json_encode(['success' => true, 'message' => 'Stakeholder added successfully.']);

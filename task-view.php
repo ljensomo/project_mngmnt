@@ -1,3 +1,5 @@
+<?php require_once 'includes/auth-guard.php'; ?>
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">

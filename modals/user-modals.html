@@ -1,50 +1,78 @@
-<!-- Modal -->
-<div class="modal fade" id="user-modal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-labelledby="staticBackdropLabel" aria-hidden="true">
-    <div class="modal-dialog">
+<!-- Register User Modal -->
+<div class="modal fade" id="user-modal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-labelledby="userAddModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title" id="staticBackdropLabel">Register User</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            <div class="modal-header border-bottom-0 pb-0">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="pms-modal-icon bg-primary bg-opacity-10 text-primary">
+                        <i class="fas fa-user-plus"></i>
+                    </div>
+                    <div>
+                        <h5 class="modal-title fw-bold mb-0" id="userAddModalLabel">Register User</h5>
+                        <small class="text-muted">Create a team member profile for project tasks</small>
+                    </div>
+                </div>
+                <button type="button" class="btn-close shadow-none" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form action="" id="user-form">
                 <div class="modal-body">
-                    <div class="mb-3">
-                        <input class="form-control" type="text" name="fname" placeholder="First Name" aria-label="First Name" required>
-                    </div>
-                    <div class="mb-3">
-                        <input class="form-control" type="text" name="lname" placeholder="Last Name" aria-label="Last Name" required>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label text-uppercase">First Name</label>
+                            <input class="form-control py-2 shadow-none" type="text" name="fname" placeholder="e.g. Juan" aria-label="First Name" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label text-uppercase">Last Name</label>
+                            <input class="form-control py-2 shadow-none" type="text" name="lname" placeholder="e.g. Dela Cruz" aria-label="Last Name" required>
+                        </div>
                     </div>
                 </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-sm btn-light border rounded-pill px-4" data-bs-dismiss="modal">Close</button>
-                    <button type="submit" class="btn btn-sm btn-primary rounded-pill px-4 fw-semibold shadow-sm">Register</button>
+                <div class="modal-footer border-top-0 pt-0">
+                    <button type="button" class="btn btn-sm btn-light border rounded-pill px-4" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-sm btn-primary rounded-pill px-4 fw-semibold shadow-sm">
+                        <i class="fas fa-plus me-1"></i>Register
+                    </button>
                 </div>
             </form>
         </div>
     </div>
 </div>
 
-<!-- Modal -->
-<div class="modal fade" id="user-edit-modal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-labelledby="staticBackdropLabel" aria-hidden="true">
-    <div class="modal-dialog">
+<!-- Edit User Modal -->
+<div class="modal fade" id="user-edit-modal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-labelledby="userEditModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title" id="staticBackdropLabel">Update User Details</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            <div class="modal-header border-bottom-0 pb-0">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="pms-modal-icon bg-warning bg-opacity-10 text-warning">
+                        <i class="fas fa-user-pen"></i>
+                    </div>
+                    <div>
+                        <h5 class="modal-title fw-bold mb-0" id="userEditModalLabel">Update User Details</h5>
+                        <small class="text-muted">Modify the selected user&apos;s name</small>
+                    </div>
+                </div>
+                <button type="button" class="btn-close shadow-none" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form action="" id="user-edit-form">
                 <input type="text" hidden="type" id="user-id" name="id">
                 <div class="modal-body">
-                    <div class="mb-3">
-                        <input class="form-control" type="text" name="fname" id="first-name" placeholder="First Name" aria-label="First Name" required>
-                    </div>
-                    <div class="mb-3">
-                        <input class="form-control" type="text" name="lname" id="last-name" placeholder="Last Name" aria-label="Last Name" required>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label for="first-name" class="form-label text-uppercase">First Name</label>
+                            <input class="form-control py-2 shadow-none" type="text" name="fname" id="first-name" placeholder="First Name" aria-label="First Name" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="last-name" class="form-label text-uppercase">Last Name</label>
+                            <input class="form-control py-2 shadow-none" type="text" name="lname" id="last-name" placeholder="Last Name" aria-label="Last Name" required>
+                        </div>
                     </div>
                 </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-sm btn-light border rounded-pill px-4" data-bs-dismiss="modal">Close</button>
-                    <button type="submit" class="btn btn-sm btn-primary rounded-pill px-4 fw-semibold shadow-sm">Save Changes</button>
+                <div class="modal-footer border-top-0 pt-0">
+                    <button type="button" class="btn btn-sm btn-light border rounded-pill px-4" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-sm btn-primary rounded-pill px-4 fw-semibold shadow-sm">
+                        <i class="fas fa-save me-1"></i>Save Changes
+                    </button>
                 </div>
             </form>
         </div>

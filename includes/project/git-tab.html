@@ -1,0 +1,148 @@
+<div id="git-tab" style="display: none;">
+    <!-- Unconfigured / Invalid Repo State -->
+    <div id="git-unconfigured-state" class="text-center py-5 bg-light rounded-4 border border-light-subtle" style="display: none;">
+        <div class="bg-white border rounded-circle d-inline-flex align-items-center justify-content-center mb-3 shadow-sm" style="width: 56px; height: 56px;">
+            <i class="fab fa-git-alt fa-lg text-primary"></i>
+        </div>
+        <h6 class="fw-bold text-dark mb-1" id="git-unconfigured-title">No Local Codebase Configured</h6>
+        <p class="text-muted small mb-3 mx-auto" style="max-width: 440px;" id="git-unconfigured-desc">
+            Set the project&apos;s local repository folder path to inspect status, commits, branches, and run Git commands.
+        </p>
+        <button type="button" class="btn btn-sm btn-primary rounded-pill px-4 shadow-sm" id="btn-git-configure-path">
+            <i class="fas fa-folder-open me-1"></i> Configure Local Path
+        </button>
+    </div>
+
+    <!-- Active Git Workspace -->
+    <div id="git-workspace" style="display: none;">
+        <!-- Top Repository Action Bar -->
+        <div class="pms-git-toolbar mb-3">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <div class="input-group input-group-sm" style="width: auto;">
+                        <span class="input-group-text bg-white border text-primary fw-semibold">
+                            <i class="fas fa-code-branch me-1"></i> Branch
+                        </span>
+                        <select id="git-branch-select" class="form-select form-select-sm bg-white border shadow-none font-monospace" style="min-width: 160px;"></select>
+                        <button type="button" class="btn btn-white bg-white border text-primary" id="btn-git-new-branch" title="Create New Branch">
+                            <i class="fas fa-plus"></i>
+                        </button>
+                    </div>
+
+                    <span id="git-ahead-behind" class="d-inline-flex align-items-center gap-1"></span>
+
+                    <span class="badge bg-white text-secondary border font-monospace text-truncate" id="git-remote-url" style="max-width: 280px; text-transform: none !important;" title="Remote origin">
+                        <i class="fas fa-link me-1 text-muted"></i> No remote
+                    </span>
+                </div>
+
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <button type="button" class="btn btn-sm btn-light border rounded-pill px-3" id="btn-git-refresh">
+                        <i class="fas fa-sync-alt me-1"></i> Refresh
+                    </button>
+                    <button type="button" class="btn btn-sm btn-light border rounded-pill px-3" id="btn-git-fetch">
+                        <i class="fas fa-cloud-download-alt me-1 text-info"></i> Fetch
+                    </button>
+                    <button type="button" class="btn btn-sm btn-light border rounded-pill px-3" id="btn-git-pull">
+                        <i class="fas fa-arrow-down me-1 text-primary"></i> Pull
+                    </button>
+                    <button type="button" class="btn btn-sm btn-primary rounded-pill px-3 shadow-sm" id="btn-git-push">
+                        <i class="fas fa-arrow-up me-1"></i> Push
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-3">
+            <!-- Left: Working Tree Changes & Commit -->
+            <div class="col-lg-6 d-flex flex-column gap-3">
+                <div class="pms-git-panel">
+                    <div class="pms-git-panel-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="fw-bold small text-dark text-uppercase" style="letter-spacing: 0.04em;">Working Tree Changes</span>
+                            <span class="badge bg-primary-subtle text-primary border border-primary-subtle" id="git-changes-count">0</span>
+                        </div>
+                        <div class="d-flex align-items-center gap-1">
+                            <button type="button" class="btn btn-xs btn-light border rounded-pill px-2 py-1 small" id="btn-git-stage-selected" style="font-size: 0.74rem;">
+                                Stage Selected
+                            </button>
+                            <button type="button" class="btn btn-xs btn-light border rounded-pill px-2 py-1 small" id="btn-git-stage-all" style="font-size: 0.74rem;">
+                                Stage All
+                            </button>
+                            <button type="button" class="btn btn-xs btn-light border rounded-pill px-2 py-1 small" id="btn-git-unstage-all" style="font-size: 0.74rem;">
+                                Unstage All
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="git-changes-list" class="p-2 d-flex flex-column gap-1" style="max-height: 260px; overflow-y: auto;">
+                        <div class="text-muted small text-center py-3">Loading repository status...</div>
+                    </div>
+                </div>
+
+                <!-- Commit Box -->
+                <form id="git-commit-form" class="border rounded-4 bg-light p-3">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                        <label for="git-commit-message" class="form-label small fw-bold text-muted text-uppercase mb-0">
+                            Commit Changes
+                        </label>
+                        <div class="d-flex align-items-center gap-1">
+                            <select id="git-ref-task" class="form-select form-select-sm bg-white border rounded-pill" style="max-width: 150px; font-size: 0.74rem;" title="Insert task reference">
+                                <option value="">+ Ref Task</option>
+                            </select>
+                            <select id="git-ref-version" class="form-select form-select-sm bg-white border rounded-pill" style="max-width: 120px; font-size: 0.74rem;" title="Insert version reference">
+                                <option value="">+ Ref Version</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <textarea id="git-commit-message"
+                              class="form-control bg-white border rounded-3 shadow-none mb-2"
+                              rows="3"
+                              placeholder="Describe your commit..."
+                              required
+                              style="resize: vertical; font-size: 0.88rem;"></textarea>
+
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                        <div class="form-check m-0">
+                            <input class="form-check-input" type="checkbox" id="git-commit-stage-all" checked>
+                            <label class="form-check-label small text-secondary" for="git-commit-stage-all">
+                                Stage all changes before commit
+                            </label>
+                        </div>
+                        <button type="submit" class="btn btn-sm btn-primary rounded-pill px-4 fw-semibold shadow-sm" id="btn-git-commit">
+                            <i class="fas fa-check me-1"></i> Commit
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Right: Recent Commits & Command Output -->
+            <div class="col-lg-6 d-flex flex-column gap-3">
+                <div class="pms-git-panel">
+                    <div class="pms-git-panel-header d-flex justify-content-between align-items-center">
+                        <span class="fw-bold small text-dark text-uppercase" style="letter-spacing: 0.04em;">
+                            <i class="fas fa-history me-1 text-primary"></i> Recent Commits
+                        </span>
+                        <span class="text-muted small" style="font-size: 0.74rem;">Latest 15</span>
+                    </div>
+                    <div id="git-commits-list" class="p-2 d-flex flex-column gap-1" style="max-height: 280px; overflow-y: auto;">
+                        <div class="text-muted small text-center py-3">Loading commits...</div>
+                    </div>
+                </div>
+
+                <div class="pms-git-panel">
+                    <div class="pms-terminal-header d-flex justify-content-between align-items-center">
+                        <span class="small fw-semibold font-monospace">
+                            <i class="fas fa-terminal me-2 text-info"></i>Command Output
+                        </span>
+                        <button type="button" class="btn btn-sm btn-link text-secondary text-decoration-none p-0 small" id="btn-git-clear-output" style="font-size: 0.75rem;">
+                            Clear
+                        </button>
+                    </div>
+                    <pre id="git-command-output" class="pms-terminal-output text-light">Ready.</pre>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

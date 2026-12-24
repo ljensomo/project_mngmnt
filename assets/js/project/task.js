@@ -144,7 +144,8 @@ function refreshReportedBySuggestions() {
         });
         stakeholders.forEach(function(s) {
             const name = (s.name || "").trim();
-            if (name) names.add(name);
+            const isInactive = String(s.status || "Active").toLowerCase() === "inactive";
+            if (name && !isInactive) names.add(name);
         });
 
         $datalist.empty();

@@ -51,6 +51,24 @@
                             <input type="date" name="start_date" id="add-start-date" class="form-control bg-light border-0 py-2 shadow-none" style="border-radius: 8px;">
                         </div>
 
+                        <div class="col-12">
+                            <label for="add-repo-path" class="form-label small fw-bold text-muted text-uppercase">
+                                Local Codebase Path <span class="text-lowercase fw-normal">(optional)</span>
+                            </label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light border-0 text-muted" style="border-radius: 8px 0 0 8px;">
+                                    <i class="fas fa-folder-tree"></i>
+                                </span>
+                                <input type="text" name="repo_path" id="add-repo-path" class="form-control bg-light border-0 py-2 shadow-none font-monospace repo-path-input" data-status="#add-repo-path-status" placeholder="Select folder or paste path (e.g. C:\xampp\htdocs\my_project)" style="font-size: 0.84rem;">
+                                <button type="button" class="btn btn-light border btn-browse-repo-path" data-input="#add-repo-path" data-status="#add-repo-path-status" style="border-radius: 0 8px 8px 0; font-size: 0.8rem;">
+                                    <i class="fas fa-folder-open me-1 text-primary"></i>Select Folder
+                                </button>
+                            </div>
+                            <small id="add-repo-path-status" class="d-block mt-1" style="font-size: 0.74rem;">
+                                <span class="text-muted">Optional: point to a local folder (e.g. C:\xampp\htdocs\my_app).</span>
+                            </small>
+                        </div>
+
                         <div class="col-md-6">
                             <div class="bg-light rounded-3 px-3 py-2 d-flex align-items-center justify-content-between h-100">
                                 <div>
@@ -150,6 +168,24 @@
                         <div class="col-md-5">
                             <label for="edit-start-date" class="form-label small fw-bold text-muted text-uppercase">Project Start</label>
                             <input type="date" name="start_date" id="edit-start-date" class="form-control bg-light border-0 py-2 shadow-none" style="border-radius: 8px;">
+                        </div>
+
+                        <div class="col-12">
+                            <label for="edit-repo-path" class="form-label small fw-bold text-muted text-uppercase">
+                                Local Codebase Path <span class="text-lowercase fw-normal">(optional)</span>
+                            </label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light border-0 text-muted" style="border-radius: 8px 0 0 8px;">
+                                    <i class="fas fa-folder-tree"></i>
+                                </span>
+                                <input type="text" name="repo_path" id="edit-repo-path" class="form-control bg-light border-0 py-2 shadow-none font-monospace repo-path-input" data-status="#edit-repo-path-status" placeholder="Select folder or paste path (e.g. C:\xampp\htdocs\my_project)" style="font-size: 0.84rem;">
+                                <button type="button" class="btn btn-light border btn-browse-repo-path" data-input="#edit-repo-path" data-status="#edit-repo-path-status" style="border-radius: 0 8px 8px 0; font-size: 0.8rem;">
+                                    <i class="fas fa-folder-open me-1 text-primary"></i>Select Folder
+                                </button>
+                            </div>
+                            <small id="edit-repo-path-status" class="d-block mt-1" style="font-size: 0.74rem;">
+                                <span class="text-muted">Optional: point to a local folder (e.g. C:\xampp\htdocs\my_app).</span>
+                            </small>
                         </div>
                     </div>
                 </div>

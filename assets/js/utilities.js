@@ -66,7 +66,9 @@ function initDataTable(p) {
         // 2. Add language support/defaults
         language: {
             search: "_INPUT_",
-            searchPlaceholder: "Search records..."
+            searchPlaceholder: "Search records...",
+            emptyTable: "No records found yet.",
+            zeroRecords: "No matching records found for your search or filter."
         },
         // 3. Performance & UI adjustments
         drawCallback: function(settings) {
@@ -413,6 +415,411 @@ function populateSelect(options){
         });
     });
 }
+
+function validateRepoPathStatus(pathValue, statusSelector) {
+    const $status = $(statusSelector);
+    if ($status.length === 0) return;
+
+    const trimmed = String(pathValue || "").trim();
+    if (!trimmed) {
+        $status.html('<span class="text-muted">Optional: point to a local folder (e.g. C:\\xampp\\htdocs\\my_app).</span>');
+        return;
+    }
+
+    $status.html('<span class="text-muted"><i class="fas fa-spinner fa-spin me-1"></i>Checking path...</span>');
+    $.ajax({
+        url: "utilities/project-git/validate-path.php",
+        type: "GET",
+        data: { path: trimmed },
+        dataType: "json"
+    }).done(function(res) {
+        const info = res && res.data ? res.data : null;
+        if (!info) {
+            $status.html('<span class="text-danger">Unable to validate path.</span>');
+            return;
+        }
+        if (info.is_git) {
+            $status.html('<span class="text-success fw-medium"><i class="fas fa-check-circle me-1"></i>Valid Git repository (.git found).</span>');
+        } else if (info.exists) {
+            $status.html('<span class="text-warning-emphasis fw-medium"><i class="fas fa-exclamation-triangle me-1"></i>Folder exists, but is not a Git repository.</span>');
+        } else {
+            $status.html('<span class="text-danger fw-medium"><i class="fas fa-times-circle me-1"></i>Directory does not exist on this machine.</span>');
+        }
+    }).fail(function() {
+        $status.html('<span class="text-danger">Path validation failed.</span>');
+    });
+}
+
+// Local Folder Picker Modal Controller
+(function() {
+    let folderPickerMode = "input"; // "input" or "configure"
+    let folderPickerTargetInput = null;
+    let folderPickerTargetStatus = null;
+    let folderPickerConfigureOptions = null;
+    let folderPickerBusy = false;
+    let folderPickerModalShowing = false;
+    let folderPickerHidePending = false;
+    let folderPickerState = {
+        mode: "directory",
+        currentPath: "",
+        parentPath: null,
+        folders: []
+    };
+
+    const DEFAULT_CONFIRM_HTML = '<i class="fas fa-check me-1"></i>Use This Folder';
+
+    function escapePickerHtml(str) {
+        return $("<div>").text(str == null ? "" : String(str)).html();
+    }
+
+    function setFolderPickerSaving(isSaving, label) {
+        folderPickerBusy = isSaving;
+        const $confirm = $("#btn-confirm-folder-picker");
+        const $clear = $("#btn-clear-folder-picker");
+        const $cancel = $("#btn-cancel-folder-picker");
+        const $close = $("#folder-picker-modal .btn-close");
+
+        $("#folder-picker-up, #folder-picker-filter, .btn-picker-nav, .btn-pick-direct-folder")
+            .prop("disabled", isSaving);
+        $cancel.prop("disabled", isSaving);
+        $close.prop("disabled", isSaving);
+        $clear.prop("disabled", isSaving);
+
+        if (isSaving) {
+            $confirm.prop("disabled", true).html(`<i class="fas fa-spinner fa-spin me-1"></i>${escapePickerHtml(label || "Saving...")}`);
+        } else {
+            const canSelectCurrent = folderPickerState.mode === "directory" && folderPickerState.currentPath !== "";
+            $confirm.prop("disabled", !canSelectCurrent).html(DEFAULT_CONFIRM_HTML);
+        }
+    }
+
+    function hideFolderPickerModalCleanly() {
+        const modalEl = document.getElementById("folder-picker-modal");
+        if (!modalEl) return;
+
+        if (folderPickerModalShowing) {
+            folderPickerHidePending = true;
+            return;
+        }
+        bootstrap.Modal.getOrCreateInstance(modalEl).hide();
+    }
+
+    function showFolderPickerModal(initialPath) {
+        const modalEl = document.getElementById("folder-picker-modal");
+        if (!modalEl) return;
+
+        const hasParentModalOpen = $(".modal.show").not(modalEl).length > 0;
+        const existing = bootstrap.Modal.getInstance(modalEl);
+        if (existing) {
+            existing.dispose();
+        }
+        const instance = new bootstrap.Modal(modalEl, {
+            backdrop: hasParentModalOpen ? false : "static",
+            keyboard: !hasParentModalOpen
+        });
+
+        folderPickerHidePending = false;
+        folderPickerModalShowing = true;
+        instance.show();
+        loadFolderPickerPath(initialPath || "");
+    }
+
+    function renderFolderPickerList() {
+        const $list = $("#folder-picker-list");
+        const query = ($("#folder-picker-filter").val() || "").trim().toLowerCase();
+        const folders = Array.isArray(folderPickerState.folders) ? folderPickerState.folders : [];
+        const filtered = query
+            ? folders.filter(f => String(f.name || "").toLowerCase().includes(query))
+            : folders;
+
+        $list.empty();
+
+        if (filtered.length === 0) {
+            $list.html(`
+                <div class="text-center text-muted py-5 small">
+                    <i class="far fa-folder-open fa-lg mb-2 d-block opacity-50"></i>
+                    ${query ? "No matching subfolders found." : "No subfolders inside this directory."}
+                </div>
+            `);
+            return;
+        }
+
+        filtered.forEach(function(item) {
+            const isDrive = folderPickerState.mode === "drives";
+            const iconClass = isDrive ? "fa-hard-drive text-secondary" : (item.is_git ? "fa-folder text-success" : "fa-folder text-warning");
+            const gitBadge = item.is_git
+                ? '<span class="badge bg-success-subtle text-success border border-success-subtle ms-2" style="font-size: 0.68rem;"><i class="fab fa-git-alt me-1"></i>Git Repo</span>'
+                : "";
+            const selectBtnHtml = !isDrive
+                ? `<button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-2 py-0 btn-pick-direct-folder" data-path="${escapePickerHtml(item.path)}" title="Use this folder" style="font-size: 0.72rem;"><i class="fas fa-check me-1"></i>Select</button>`
+                : "";
+
+            $list.append(`
+                <div class="list-group-item list-group-item-action d-flex align-items-center justify-content-between py-2 px-3 folder-picker-row" data-path="${escapePickerHtml(item.path)}" style="cursor: pointer;">
+                    <div class="d-flex align-items-center text-truncate me-2">
+                        <i class="fas ${iconClass} me-2"></i>
+                        <span class="fw-medium text-dark text-truncate">${escapePickerHtml(item.name)}</span>
+                        ${gitBadge}
+                    </div>
+                    <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                        ${selectBtnHtml}
+                        <i class="fas fa-chevron-right text-muted small opacity-50"></i>
+                    </div>
+                </div>
+            `);
+        });
+    }
+
+    function loadFolderPickerPath(targetPath) {
+        if (folderPickerBusy) return;
+        folderPickerBusy = true;
+
+        $("#folder-picker-warning").hide().text("");
+        $("#folder-picker-up, #btn-confirm-folder-picker, #btn-clear-folder-picker, #folder-picker-filter").prop("disabled", true);
+        $("#folder-picker-shortcuts .btn-picker-nav").prop("disabled", true);
+        $("#folder-picker-current-badge").html('<span class="badge bg-light text-secondary border"><i class="fas fa-spinner fa-spin me-1"></i>Loading...</span>');
+        $("#folder-picker-list").html(`
+            <div class="text-center text-muted py-5 small">
+                <i class="fas fa-spinner fa-spin fa-lg mb-2 d-block text-primary"></i>
+                Loading folders...
+            </div>
+        `);
+
+        $.ajax({
+            url: "utilities/project-git/browse-folders.php",
+            type: "GET",
+            data: { path: targetPath || "" },
+            dataType: "json"
+        }).done(function(res) {
+            if (!res || !res.success || !res.data) {
+                $("#folder-picker-warning").text((res && res.message) || "Unable to list folders.").show();
+                $("#folder-picker-list").html('<div class="text-center text-danger py-5 small">Unable to load directories.</div>');
+                return;
+            }
+
+            const data = res.data;
+            folderPickerState.mode = data.mode || "directory";
+            folderPickerState.currentPath = data.current_path || "";
+            folderPickerState.parentPath = data.parent_path || null;
+            folderPickerState.folders = data.folders || [];
+
+            if (data.warning) {
+                $("#folder-picker-warning").text(data.warning).show();
+            }
+
+            const $shortcuts = $("#folder-picker-shortcuts").empty();
+            (data.shortcuts || []).forEach(function(sc) {
+                const isActive = folderPickerState.currentPath && sc.path && folderPickerState.currentPath.toLowerCase() === sc.path.toLowerCase();
+                $shortcuts.append(`
+                    <button type="button" class="btn btn-sm ${isActive ? "btn-primary" : "btn-light border"} rounded-pill px-2 py-1 btn-picker-nav" data-path="${escapePickerHtml(sc.path)}" style="font-size: 0.74rem;">
+                        <i class="fas ${escapePickerHtml(sc.icon || "fa-folder")} me-1"></i>${escapePickerHtml(sc.label)}
+                    </button>
+                `);
+            });
+            (data.drives || []).forEach(function(dr) {
+                const isActive = folderPickerState.currentPath && dr.path && folderPickerState.currentPath.toLowerCase().startsWith(dr.path.toLowerCase());
+                $shortcuts.append(`
+                    <button type="button" class="btn btn-sm ${isActive ? "btn-secondary" : "btn-outline-secondary"} rounded-pill px-2 py-1 btn-picker-nav" data-path="${escapePickerHtml(dr.path)}" style="font-size: 0.74rem;">
+                        <i class="fas fa-hard-drive me-1"></i>${escapePickerHtml(dr.name)}
+                    </button>
+                `);
+            });
+
+            const $crumbs = $("#folder-picker-breadcrumbs").empty();
+            const crumbs = data.breadcrumbs || [];
+            crumbs.forEach(function(c, idx) {
+                const isLast = idx === crumbs.length - 1;
+                if (isLast) {
+                    $crumbs.append(`<li class="breadcrumb-item active fw-semibold text-dark">${escapePickerHtml(c.label)}</li>`);
+                } else {
+                    $crumbs.append(`<li class="breadcrumb-item"><a href="#" class="text-decoration-none btn-picker-nav" data-path="${escapePickerHtml(c.path)}">${escapePickerHtml(c.label)}</a></li>`);
+                }
+            });
+
+            const canGoUp = folderPickerState.parentPath !== null && folderPickerState.parentPath !== undefined && folderPickerState.parentPath !== "";
+            $("#folder-picker-up").prop("disabled", !canGoUp);
+
+            const canSelectCurrent = folderPickerState.mode === "directory" && folderPickerState.currentPath !== "";
+            $("#btn-confirm-folder-picker").prop("disabled", !canSelectCurrent);
+
+            if (folderPickerState.mode === "drives") {
+                $("#folder-picker-current-path").text("Select a drive");
+                $("#folder-picker-current-badge").empty();
+            } else {
+                $("#folder-picker-current-path").text(folderPickerState.currentPath || "");
+                const info = data.current_info || {};
+                if (info.is_git) {
+                    $("#folder-picker-current-badge").html('<span class="badge bg-success-subtle text-success border border-success-subtle"><i class="fab fa-git-alt me-1"></i>Git Repository</span>');
+                } else {
+                    $("#folder-picker-current-badge").html('<span class="badge bg-light text-secondary border">Standard Folder</span>');
+                }
+            }
+
+            $("#folder-picker-filter").val("");
+            renderFolderPickerList();
+        }).fail(function() {
+            $("#folder-picker-warning").text("Failed to browse directories on the server.").show();
+            $("#folder-picker-list").html('<div class="text-center text-danger py-5 small">Failed to reach folder browser service.</div>');
+        }).always(function() {
+            folderPickerBusy = false;
+            $("#folder-picker-filter, #btn-clear-folder-picker, #folder-picker-shortcuts .btn-picker-nav").prop("disabled", false);
+        });
+    }
+
+    function applySelectedFolder(selectedPath) {
+        if (folderPickerBusy) return;
+
+        if (folderPickerMode === "configure" && folderPickerConfigureOptions) {
+            const opts = folderPickerConfigureOptions;
+            const pathToSave = selectedPath === null ? "" : String(selectedPath || "").trim();
+            setFolderPickerSaving(true, selectedPath === null ? "Clearing..." : "Saving Path...");
+
+            $.ajax({
+                url: "utilities/project/update-repo-path.php",
+                type: "POST",
+                data: {
+                    id: opts.projectId,
+                    repo_path: pathToSave
+                },
+                dataType: "json"
+            }).done(function(response) {
+                if (response && response.success) {
+                    hideFolderPickerModalCleanly();
+                    if (typeof opts.onSaved === "function") {
+                        opts.onSaved(response);
+                    }
+                    showToast({
+                        type: "success",
+                        title: pathToSave ? "Repository Configured" : "Path Cleared",
+                        message: response.message || "Local repository path updated."
+                    });
+                } else {
+                    showToast({
+                        type: "error",
+                        title: "Update Failed",
+                        message: (response && response.message) || "Failed to save local folder path."
+                    });
+                }
+            }).fail(function() {
+                showToast({
+                    type: "error",
+                    title: "Request Failed",
+                    message: "Unable to save local folder path."
+                });
+            }).always(function() {
+                setFolderPickerSaving(false);
+            });
+            return;
+        }
+
+        if (!selectedPath || !folderPickerTargetInput) return;
+        $(folderPickerTargetInput).val(selectedPath).trigger("change");
+        if (folderPickerTargetStatus) {
+            validateRepoPathStatus(selectedPath, folderPickerTargetStatus);
+        }
+        hideFolderPickerModalCleanly();
+    }
+
+    window.openProjectRepoConfigurator = function(options) {
+        folderPickerMode = "configure";
+        folderPickerTargetInput = null;
+        folderPickerTargetStatus = null;
+        folderPickerConfigureOptions = options || {};
+
+        $("#folderPickerModalLabel").text("Configure Local Repository Folder");
+        const hasExisting = Boolean(options && options.currentPath && String(options.currentPath).trim() !== "");
+        $("#btn-clear-folder-picker").toggle(hasExisting);
+
+        showFolderPickerModal(options && options.currentPath ? options.currentPath : "");
+    };
+
+    $(document).on("click", ".btn-browse-repo-path", function() {
+        folderPickerMode = "input";
+        folderPickerConfigureOptions = null;
+        folderPickerTargetInput = $(this).data("input");
+        folderPickerTargetStatus = $(this).data("status");
+
+        $("#folderPickerModalLabel").text("Select Local Project Folder");
+        $("#btn-clear-folder-picker").hide();
+
+        const initialPath = folderPickerTargetInput ? ($(folderPickerTargetInput).val() || "").trim() : "";
+        showFolderPickerModal(initialPath);
+    });
+
+    // Stack #folder-picker-modal cleanly above any already-open modal without shifting its backdrop
+    $(document).on("show.bs.modal", "#folder-picker-modal", function() {
+        const openModals = $(".modal.show").not(this).length;
+        const zIndex = 1055 + (openModals * 25);
+        $(this).css("z-index", zIndex);
+        if (openModals > 0) {
+            $(this).css("background-color", "rgba(15, 23, 42, 0.35)");
+        } else {
+            $(this).css("background-color", "");
+        }
+    });
+
+    $(document).on("shown.bs.modal", "#folder-picker-modal", function() {
+        folderPickerModalShowing = false;
+        if (folderPickerHidePending) {
+            folderPickerHidePending = false;
+            bootstrap.Modal.getOrCreateInstance(this).hide();
+        }
+    });
+
+    $(document).on("hidden.bs.modal", "#folder-picker-modal", function() {
+        folderPickerModalShowing = false;
+        folderPickerHidePending = false;
+        $(this).css({ "z-index": "", "background-color": "" });
+        if ($(".modal.show").length > 0) {
+            $("body").addClass("modal-open");
+        }
+    });
+
+    $(document).on("click", ".folder-picker-row", function(e) {
+        if (folderPickerBusy || $(e.target).closest(".btn-pick-direct-folder").length) return;
+        const nextPath = $(this).data("path");
+        if (nextPath) loadFolderPickerPath(nextPath);
+    });
+
+    $(document).on("click", ".btn-pick-direct-folder", function(e) {
+        e.stopPropagation();
+        if (folderPickerBusy) return;
+        applySelectedFolder($(this).data("path"));
+    });
+
+    $(document).on("click", ".btn-picker-nav", function(e) {
+        e.preventDefault();
+        if (folderPickerBusy) return;
+        const nextPath = $(this).data("path");
+        if (nextPath) loadFolderPickerPath(nextPath);
+    });
+
+    $(document).on("click", "#folder-picker-up", function() {
+        if (!folderPickerBusy && folderPickerState.parentPath) {
+            loadFolderPickerPath(folderPickerState.parentPath);
+        }
+    });
+
+    $(document).on("input", "#folder-picker-filter", function() {
+        renderFolderPickerList();
+    });
+
+    $(document).on("click", "#btn-confirm-folder-picker", function() {
+        applySelectedFolder(folderPickerState.currentPath);
+    });
+
+    $(document).on("click", "#btn-clear-folder-picker", function() {
+        applySelectedFolder(null);
+    });
+
+    // Keep manual typing/pasting validated automatically on change/blur
+    $(document).on("change", ".repo-path-input", function() {
+        const statusSel = $(this).data("status");
+        if (statusSel) {
+            validateRepoPathStatus($(this).val(), statusSel);
+        }
+    });
+})();
 
 function formatReadableDate(dateStr) {
     if (!dateStr) return "&mdash;";

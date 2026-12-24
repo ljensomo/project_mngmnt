@@ -35,6 +35,7 @@ $project->setStatus($status);
 $project->setIsPinned(!empty($_POST['is_pinned']));
 $project->setSortOrder($project->getNextTopSortOrder());
 $project->setStartDate($startDate);
+$project->setRepoPath($_POST['repo_path'] ?? null);
 $project->setDateCompleted($dateCompleted);
 $project->setCreatedBy($_SESSION['user']['id']);
 

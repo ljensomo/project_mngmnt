@@ -1,0 +1,72 @@
+<!-- Local Folder Picker Modal -->
+<div class="modal fade" id="folder-picker-modal" tabindex="-1" aria-labelledby="folderPickerModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 16px;">
+            <div class="modal-header border-bottom-0 pb-2 pt-3 px-4">
+                <div class="d-flex align-items-center">
+                    <div class="bg-primary bg-opacity-10 text-primary p-2 rounded-3 me-3">
+                        <i class="fas fa-folder-open"></i>
+                    </div>
+                    <div>
+                        <h5 class="modal-title fw-bold mb-0" id="folderPickerModalLabel">Select Local Project Folder</h5>
+                        <small class="text-muted">Browse your local machine and choose the codebase directory</small>
+                    </div>
+                </div>
+                <button type="button" class="btn-close shadow-none" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+
+            <div class="modal-body px-4 pt-2 pb-3">
+                <!-- Quick Shortcuts & Drives -->
+                <div class="d-flex flex-wrap align-items-center gap-1 mb-2" id="folder-picker-shortcuts"></div>
+
+                <!-- Navigation & Filter Bar -->
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                    <button type="button" class="btn btn-sm btn-light border rounded-3" id="folder-picker-up" title="Go to parent folder">
+                        <i class="fas fa-level-up-alt"></i> Up
+                    </button>
+                    <nav aria-label="Folder breadcrumbs" class="flex-grow-1 bg-light rounded-3 px-2 py-1 border" style="min-width: 180px;">
+                        <ol class="breadcrumb mb-0 flex-wrap" id="folder-picker-breadcrumbs" style="font-size: 0.78rem;"></ol>
+                    </nav>
+                    <div class="input-group input-group-sm" style="width: 190px;">
+                        <span class="input-group-text bg-light border"><i class="fas fa-search text-muted"></i></span>
+                        <input type="text" class="form-control bg-light border shadow-none" id="folder-picker-filter" placeholder="Filter folders...">
+                    </div>
+                </div>
+
+                <!-- Current Directory Status Strip -->
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 bg-light rounded-3 px-3 py-2 mb-2 border">
+                    <div class="text-truncate font-monospace small text-dark" id="folder-picker-current-path" style="max-width: 72%;">
+                        Loading...
+                    </div>
+                    <div id="folder-picker-current-badge"></div>
+                </div>
+
+                <div id="folder-picker-warning" class="alert alert-warning py-1 px-3 small mb-2" style="display: none;"></div>
+
+                <!-- Subdirectory List -->
+                <div class="border rounded-3 overflow-auto bg-white" style="height: 270px;" id="folder-picker-list-wrap">
+                    <div class="list-group list-group-flush" id="folder-picker-list">
+                        <div class="text-center text-muted py-5 small">
+                            <i class="fas fa-spinner fa-spin me-1"></i> Loading folders...
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="modal-footer border-top bg-light bg-opacity-50 px-4 py-3 justify-content-between" style="border-radius: 0 0 16px 16px;">
+                <small class="text-muted text-truncate" style="max-width: 48%;" id="folder-picker-hint">
+                    Click a folder to open it, or use Select to choose directly.
+                </small>
+                <div class="d-flex flex-wrap gap-2">
+                    <button type="button" class="btn btn-sm btn-outline-danger rounded-pill px-3" id="btn-clear-folder-picker" style="display: none;">
+                        <i class="fas fa-times me-1"></i>Clear Path
+                    </button>
+                    <button type="button" class="btn btn-sm btn-light border rounded-pill px-4" id="btn-cancel-folder-picker" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-sm btn-primary rounded-pill px-4 fw-semibold shadow-sm" id="btn-confirm-folder-picker">
+                        <i class="fas fa-check me-1"></i>Use This Folder
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

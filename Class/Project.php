@@ -13,6 +13,7 @@ class Project extends Database {
         'is_pinned',
         'sort_order',
         'start_date',
+        'repo_path',
         'created_by',
         'date_created',
         'date_completed'
@@ -27,6 +28,7 @@ class Project extends Database {
     private $is_pinned = 0;
     private $sort_order = 0;
     private $start_date;
+    private $repo_path;
     private $created_by;
     private $date_completed;
     private $select_columns = array();
@@ -72,6 +74,11 @@ class Project extends Database {
         $this->start_date = $start_date;
     }
 
+    public function setRepoPath($repo_path) {
+        $val = $repo_path !== null ? trim((string) $repo_path) : '';
+        $this->repo_path = $val === '' ? null : $val;
+    }
+
     public function setCreatedBy($created_by) {
         $this->created_by = $created_by;
     }
@@ -97,6 +104,7 @@ class Project extends Database {
             'is_pinned' => $this->is_pinned,
             'sort_order' => $this->sort_order,
             'start_date' => $this->start_date,
+            'repo_path' => $this->repo_path,
             'date_completed' => $this->date_completed
         ]);
     }
@@ -109,6 +117,7 @@ class Project extends Database {
             'status' => $this->status,
             'phase_id' => $this->phase_id,
             'start_date' => $this->start_date,
+            'repo_path' => $this->repo_path,
             'date_completed' => ($this->status == 3 || $this->phase_id == 7) ? date('Y-m-d H:i:s') : null,
             'id' => $this->id
         ];
@@ -118,6 +127,13 @@ class Project extends Database {
 
     public function deleteById($id) {
         return $this->sqlDelete($id);
+    }
+
+    public function updateRepoPath($id, $repoPath) {
+        if (!$this->conn) $this->connect();
+        $cleanPath = ($repoPath !== null && trim((string) $repoPath) !== '') ? trim((string) $repoPath) : null;
+        $stmt = $this->conn->prepare('UPDATE ' . self::TABLE_NAME . ' SET repo_path = ? WHERE id = ?');
+        return $stmt->execute([$cleanPath, intval($id)]);
     }
 
     public function togglePin($id) {

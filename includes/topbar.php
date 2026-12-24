@@ -1,11 +1,24 @@
 <?php
-session_start();
+if (session_status() === PHP_SESSION_NONE && !headers_sent()) {
+    session_start();
+}
 
 require_once 'utilities/utilities.php';
 
 if (!hasValidSession()) {
-  $_SESSION['access_error'] = true;
-  header("Location: login.php");
+    $_SESSION['access_error'] = true;
+    if (!headers_sent()) {
+        header('Location: login.php');
+        exit;
+    }
+    echo '<script>window.location.href = "login.php";</script>';
+    exit;
+}
+
+$currentUser = is_array($_SESSION['user'] ?? null) ? $_SESSION['user'] : [];
+$displayName = trim((string)($currentUser['first_name'] ?? '') . ' ' . (string)($currentUser['last_name'] ?? ''));
+if ($displayName === '') {
+    $displayName = (string)($currentUser['username'] ?? 'User');
 }
 ?>
 <nav class="navbar navbar-expand-lg fixed-top shadow-sm">
@@ -19,10 +32,10 @@ if (!hasValidSession()) {
 
     <div class="d-flex align-items-center">
       <div class="user-profile-pill">
-        <i class="fas fa-user-circle me-2 text-primary"></i>
-        <span>Logged in: </span>
+        <i class="fas fa-user-circle text-primary"></i>
+        <span class="d-none d-sm-inline text-muted">Signed in as</span>
         <strong class="text-dark">
-          <?php echo htmlspecialchars($_SESSION['user']['first_name'] . ' ' . $_SESSION['user']['last_name']); ?>
+          <?php echo htmlspecialchars($displayName); ?>
         </strong>
       </div>
     </div>

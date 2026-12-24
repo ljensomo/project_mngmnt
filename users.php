@@ -1,3 +1,5 @@
+<?php require_once 'includes/auth-guard.php'; ?>
+<!DOCTYPE html>
 <html lang="en">
 
 <head>
@@ -16,18 +18,24 @@
 
     <main class="main-content">
         <div class="container-fluid">
-            <div class="card border-0 shadow-sm" style="border-radius: 16px;">
-                <div class="card-header bg-white border-0 pt-4 pb-0">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <h5 class="fw-bold mb-0 text-dark">
-                            <i class="fas fa-users me-2 text-primary"></i>Users
-                        </h5>
-                        <button type="button" class="btn btn-sm btn-primary rounded-pill px-3 shadow-sm" data-bs-toggle="modal" data-bs-target="#user-modal">
+            <div class="card">
+                <div class="card-header bg-white">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+                        <div class="d-flex align-items-center gap-3">
+                            <span class="pms-page-title-icon">
+                                <i class="fas fa-users"></i>
+                            </span>
+                            <div>
+                                <h5 class="fw-bold mb-0 text-dark">Users</h5>
+                                <p class="text-muted small mb-0">Manage registered team members and task assignees.</p>
+                            </div>
+                        </div>
+                        <button type="button" class="btn btn-sm btn-primary rounded-pill px-3 fw-semibold shadow-sm" data-bs-toggle="modal" data-bs-target="#user-modal">
                             <i class="fas fa-plus me-1"></i> Add User
                         </button>
                     </div>
                 </div>
-                <div class="card-body p-4">
+                <div class="card-body">
                     <div class="table-responsive">
                         <table id="user-table" class="table table-hover align-middle mb-0">
                             <thead>

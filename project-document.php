@@ -462,14 +462,17 @@ $currentPhaseId = $projectData ? (int) ($projectData['phase_id'] ?? 1) : 1;
                                             <th>Name</th>
                                             <th>Role / Title</th>
                                             <th>Email / Contact</th>
+                                            <th>Status</th>
                                         </tr>
                                     </thead>
                                     <tbody>
                                         <?php foreach ($stakeholders as $s): ?>
+                                            <?php $stakeStatus = (strtolower(trim((string)($s['status'] ?? 'Active'))) === 'inactive') ? 'Inactive' : 'Active'; ?>
                                             <tr>
                                                 <td class="fw-semibold"><?= docEsc($s['name']) ?></td>
                                                 <td><?= docEsc($s['role'] ?: '—') ?></td>
                                                 <td><?= docEsc($s['email'] ?: '—') ?></td>
+                                                <td><?= docEsc($stakeStatus) ?></td>
                                             </tr>
                                         <?php endforeach; ?>
                                     </tbody>

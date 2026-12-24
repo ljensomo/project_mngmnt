@@ -48,6 +48,24 @@
                             <label for="edit-project-start" class="form-label small fw-bold text-muted text-uppercase">Project Start</label>
                             <input type="date" class="form-control bg-light border-0 py-2 shadow-none rounded-3" id="edit-project-start" name="start_date">
                         </div>
+
+                        <div class="col-12">
+                            <label for="edit-project-repo-path" class="form-label small fw-bold text-muted text-uppercase">
+                                Local Codebase Path <span class="text-lowercase fw-normal">(optional)</span>
+                            </label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light border-0 text-muted" style="border-radius: 8px 0 0 8px;">
+                                    <i class="fas fa-folder-tree"></i>
+                                </span>
+                                <input type="text" class="form-control bg-light border-0 py-2 shadow-none font-monospace repo-path-input" id="edit-project-repo-path" name="repo_path" data-status="#edit-project-repo-path-status" placeholder="Select folder or paste path (e.g. C:\xampp\htdocs\my_project)" style="font-size: 0.84rem;">
+                                <button type="button" class="btn btn-light border btn-browse-repo-path" data-input="#edit-project-repo-path" data-status="#edit-project-repo-path-status" style="border-radius: 0 8px 8px 0; font-size: 0.8rem;">
+                                    <i class="fas fa-folder-open me-1 text-primary"></i>Select Folder
+                                </button>
+                            </div>
+                            <small id="edit-project-repo-path-status" class="d-block mt-1" style="font-size: 0.74rem;">
+                                <span class="text-muted">Optional: point to a local folder (e.g. C:\xampp\htdocs\my_app).</span>
+                            </small>
+                        </div>
                     </div>
                 </div>
 
@@ -60,7 +78,7 @@
     </div>
 </div>
 
-<!-- Add Stakeholder Modal -->
+<!-- Add / Edit Stakeholder Modal -->
 <div class="modal fade" id="stakeholder-modal" tabindex="-1" aria-labelledby="stakeholderModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content border-0 shadow-lg" style="border-radius: 16px;">
@@ -72,15 +90,25 @@
             </div>
 
             <form id="stakeholder-form">
+                <input type="hidden" name="id" id="stakeholder-id" value="">
                 <input type="hidden" name="project_id" id="stakeholder-project-id">
                 <div class="modal-body p-4">
                     <div class="mb-3">
                         <label for="stakeholder-name" class="form-label small fw-bold text-muted text-uppercase">Full Name</label>
                         <input type="text" class="form-control bg-light border-0 py-2 shadow-none rounded-3" id="stakeholder-name" name="name" placeholder="e.g. Maria Santos" required>
                     </div>
-                    <div class="mb-3">
-                        <label for="stakeholder-role" class="form-label small fw-bold text-muted text-uppercase">Role / Title</label>
-                        <input type="text" class="form-control bg-light border-0 py-2 shadow-none rounded-3" id="stakeholder-role" name="role" placeholder="e.g. Product Owner, Client, Sponsor">
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-7">
+                            <label for="stakeholder-role" class="form-label small fw-bold text-muted text-uppercase">Role / Title</label>
+                            <input type="text" class="form-control bg-light border-0 py-2 shadow-none rounded-3" id="stakeholder-role" name="role" placeholder="e.g. Product Owner, Client, Sponsor">
+                        </div>
+                        <div class="col-md-5">
+                            <label for="stakeholder-status" class="form-label small fw-bold text-muted text-uppercase">Status</label>
+                            <select class="form-select bg-light border-0 py-2 shadow-none rounded-3" id="stakeholder-status" name="status" required>
+                                <option value="Active" selected>Active</option>
+                                <option value="Inactive">Inactive</option>
+                            </select>
+                        </div>
                     </div>
                     <div>
                         <label for="stakeholder-email" class="form-label small fw-bold text-muted text-uppercase">Email / Contact <span class="text-lowercase fw-normal">(optional)</span></label>
@@ -90,7 +118,7 @@
 
                 <div class="modal-footer border-0 p-4 pt-0">
                     <button type="button" class="btn btn-sm btn-light border rounded-pill px-4" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-sm btn-primary rounded-pill px-4 fw-semibold shadow-sm">Add Stakeholder</button>
+                    <button type="submit" class="btn btn-sm btn-primary rounded-pill px-4 fw-semibold shadow-sm" id="stakeholder-submit-btn">Add Stakeholder</button>
                 </div>
             </form>
         </div>

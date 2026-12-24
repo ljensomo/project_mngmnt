@@ -9,6 +9,7 @@ class ProjectStakeholder extends Database {
         'name',
         'role',
         'email',
+        'status',
         'date_created'
     ];
 
@@ -17,6 +18,7 @@ class ProjectStakeholder extends Database {
     private $name;
     private $role;
     private $email;
+    private $status = 'Active';
 
     public function __construct($project_id = null) {
         $this->project_id = $project_id;
@@ -43,12 +45,28 @@ class ProjectStakeholder extends Database {
         $this->email = $email;
     }
 
+    public function setStatus($status) {
+        $clean = ucfirst(strtolower(trim((string) $status)));
+        $this->status = in_array($clean, ['Active', 'Inactive'], true) ? $clean : 'Active';
+    }
+
     public function add() {
         return $this->sqlInsert([
             'project_id' => $this->project_id,
             'name' => $this->name,
             'role' => $this->role,
-            'email' => $this->email
+            'email' => $this->email,
+            'status' => $this->status
+        ]);
+    }
+
+    public function update() {
+        return $this->sqlUpdate([
+            'name' => $this->name,
+            'role' => $this->role,
+            'email' => $this->email,
+            'status' => $this->status,
+            'id' => $this->id
         ]);
     }
 

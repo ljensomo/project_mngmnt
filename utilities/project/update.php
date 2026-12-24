@@ -20,6 +20,7 @@ $project->setProjectType($_POST['project_type'] ?? 'Personal');
 $project->setPhaseId($phaseId);
 $project->setStatus($status);
 $project->setStartDate($startDate);
+$project->setRepoPath($_POST['repo_path'] ?? null);
 
 if ($project->update()) {
     echo json_encode(['success' => true, 'message' => 'Project (' . htmlspecialchars($_POST['name']) . ') has been updated successfully.']);

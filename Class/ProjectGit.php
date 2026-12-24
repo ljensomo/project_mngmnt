@@ -1,0 +1,422 @@
+<?php
+
+class ProjectGit {
+
+    /**
+     * Inspects a local directory path to verify existence and Git repository status.
+     */
+    public static function inspectPath($path) {
+        $trimmed = trim((string) ($path ?? ''));
+        if ($trimmed === '') {
+            return [
+                'configured' => false,
+                'exists' => false,
+                'is_git' => false,
+                'resolved_path' => '',
+                'message' => 'No local repository path configured.'
+            ];
+        }
+
+        if (!is_dir($trimmed)) {
+            return [
+                'configured' => true,
+                'exists' => false,
+                'is_git' => false,
+                'resolved_path' => $trimmed,
+                'message' => 'Local directory does not exist.'
+            ];
+        }
+
+        $realPath = realpath($trimmed) ?: $trimmed;
+        $hasDotGit = is_dir($realPath . DIRECTORY_SEPARATOR . '.git') || is_file($realPath . DIRECTORY_SEPARATOR . '.git');
+        $isGit = false;
+
+        if ($hasDotGit) {
+            $check = self::execGit($realPath, ['rev-parse', '--is-inside-work-tree']);
+            $isGit = ($check['code'] === 0 && trim($check['stdout']) === 'true');
+        }
+
+        return [
+            'configured' => true,
+            'exists' => true,
+            'is_git' => $isGit,
+            'resolved_path' => $realPath,
+            'message' => $isGit
+                ? 'Valid Git repository.'
+                : 'Directory exists, but is not a Git repository (.git not found).'
+        ];
+    }
+
+    /**
+     * Runs a Git CLI command safely without shell interpolation.
+     */
+    public static function execGit($repoPath, array $args) {
+        $cmd = array_merge(['git', '-c', 'safe.directory=*', '-C', $repoPath], $args);
+        $descriptors = [
+            0 => ['pipe', 'r'],
+            1 => ['pipe', 'w'],
+            2 => ['pipe', 'w'],
+        ];
+
+        $proc = @proc_open($cmd, $descriptors, $pipes, $repoPath);
+        if (!is_resource($proc)) {
+            return [
+                'code' => 1,
+                'stdout' => '',
+                'stderr' => 'Unable to start Git process. Ensure Git is installed and accessible in PATH.',
+                'output' => 'Unable to start Git process.'
+            ];
+        }
+
+        fclose($pipes[0]);
+        $stdout = stream_get_contents($pipes[1]);
+        $stderr = stream_get_contents($pipes[2]);
+        fclose($pipes[1]);
+        fclose($pipes[2]);
+        $code = proc_close($proc);
+
+        $combined = trim($stdout . ($stdout !== '' && $stderr !== '' ? "\n" : '') . $stderr);
+
+        return [
+            'code' => $code,
+            'stdout' => $stdout,
+            'stderr' => $stderr,
+            'output' => $combined
+        ];
+    }
+
+    /**
+     * Collects branch, remote, status, branches, and recent commits for a repo.
+     */
+    public static function getStatus($repoPath) {
+        $info = self::inspectPath($repoPath);
+        if (!$info['is_git']) {
+            return [
+                'ready' => false,
+                'repo' => $info
+            ];
+        }
+
+        $path = $info['resolved_path'];
+
+        // Branch
+        $branchRes = self::execGit($path, ['rev-parse', '--abbrev-ref', 'HEAD']);
+        $branch = trim($branchRes['stdout']);
+        if ($branch === '' || $branch === 'HEAD') {
+            $sym = self::execGit($path, ['symbolic-ref', '--short', 'HEAD']);
+            if ($sym['code'] === 0 && trim($sym['stdout']) !== '') {
+                $branch = trim($sym['stdout']);
+            } elseif ($branch === '') {
+                $branch = 'HEAD';
+            }
+        }
+
+        // Remote URL
+        $remoteRes = self::execGit($path, ['remote', 'get-url', 'origin']);
+        $remoteUrl = ($remoteRes['code'] === 0) ? trim($remoteRes['stdout']) : '';
+        if ($remoteUrl === '') {
+            $remotesList = self::execGit($path, ['remote']);
+            $firstRemote = trim(strtok($remotesList['stdout'], "\r\n"));
+            if ($firstRemote !== '') {
+                $r2 = self::execGit($path, ['remote', 'get-url', $firstRemote]);
+                if ($r2['code'] === 0) {
+                    $remoteUrl = trim($r2['stdout']);
+                }
+            }
+        }
+
+        // Ahead / Behind
+        $ahead = 0;
+        $behind = 0;
+        $hasUpstream = false;
+        $abRes = self::execGit($path, ['rev-list', '--left-right', '--count', '@{u}...HEAD']);
+        if ($abRes['code'] === 0) {
+            $parts = preg_split('/\s+/', trim($abRes['stdout']));
+            if (count($parts) === 2) {
+                $hasUpstream = true;
+                $behind = (int) $parts[0];
+                $ahead = (int) $parts[1];
+            }
+        }
+
+        // Working tree changes
+        $statusRes = self::execGit($path, ['status', '--porcelain=v1', '-uall']);
+        $changes = [];
+        $rawStatus = rtrim($statusRes['stdout'], "\r\n");
+        if ($rawStatus !== '') {
+            $lines = preg_split('/\r\n|\n|\r/', $rawStatus);
+            foreach ($lines as $line) {
+                if (strlen($line) < 4) continue;
+                $x = $line[0];
+                $y = $line[1];
+                $filePath = substr($line, 3);
+                if (strpos($filePath, ' -> ') !== false) {
+                    $renameParts = explode(' -> ', $filePath);
+                    $filePath = end($renameParts);
+                }
+                $filePath = trim($filePath, "\"");
+
+                $isUntracked = ($x === '?' && $y === '?');
+                $isStaged = ($x !== ' ' && $x !== '?');
+                $isUnstaged = ($y !== ' ' && $y !== '?');
+
+                $changes[] = [
+                    'path' => $filePath,
+                    'index_status' => $x,
+                    'worktree_status' => $y,
+                    'staged' => $isStaged,
+                    'unstaged' => $isUnstaged,
+                    'untracked' => $isUntracked,
+                    'status_label' => self::mapStatusLabel($x, $y)
+                ];
+            }
+        }
+
+        // Local branches
+        $branchListRes = self::execGit($path, ['branch', '--format=%(refname:short)|%(HEAD)']);
+        $branches = [];
+        if ($branchListRes['code'] === 0 && trim($branchListRes['stdout']) !== '') {
+            foreach (preg_split('/\r\n|\n|\r/', trim($branchListRes['stdout'])) as $bLine) {
+                if ($bLine === '') continue;
+                $parts = explode('|', $bLine, 2);
+                $branches[] = [
+                    'name' => $parts[0],
+                    'current' => (($parts[1] ?? '') === '*')
+                ];
+            }
+        }
+
+        // Recent commits
+        $logRes = self::execGit($path, [
+            'log', '-n', '15',
+            '--date=format:%Y-%m-%d %H:%M',
+            '--pretty=format:%h%x1f%H%x1f%an%x1f%ad%x1f%s'
+        ]);
+        $commits = [];
+        if ($logRes['code'] === 0 && trim($logRes['stdout']) !== '') {
+            foreach (preg_split('/\r\n|\n|\r/', trim($logRes['stdout'])) as $cLine) {
+                if ($cLine === '') continue;
+                $cols = explode("\x1f", $cLine);
+                if (count($cols) >= 5) {
+                    $commits[] = [
+                        'short_hash' => $cols[0],
+                        'hash' => $cols[1],
+                        'author' => $cols[2],
+                        'date' => $cols[3],
+                        'subject' => $cols[4]
+                    ];
+                }
+            }
+        }
+
+        return [
+            'ready' => true,
+            'repo' => $info,
+            'branch' => $branch,
+            'remote_url' => $remoteUrl,
+            'has_upstream' => $hasUpstream,
+            'ahead' => $ahead,
+            'behind' => $behind,
+            'changes' => $changes,
+            'branches' => $branches,
+            'commits' => $commits
+        ];
+    }
+
+    private static function mapStatusLabel($x, $y) {
+        if ($x === '?' && $y === '?') return 'Untracked';
+        $code = ($x !== ' ') ? $x : $y;
+        $map = [
+            'M' => 'Modified',
+            'A' => 'Added',
+            'D' => 'Deleted',
+            'R' => 'Renamed',
+            'C' => 'Copied',
+            'U' => 'Unmerged'
+        ];
+        return $map[$code] ?? 'Changed';
+    }
+
+    public static function sanitizeFiles(array $files) {
+        $clean = [];
+        foreach ($files as $f) {
+            $f = trim((string) $f);
+            if ($f === '' || strpos($f, '..') !== false || strpos($f, '-') === 0) {
+                continue;
+            }
+            $clean[] = $f;
+        }
+        return array_values(array_unique($clean));
+    }
+
+    public static function isValidBranchName($branch) {
+        $branch = trim((string) $branch);
+        if ($branch === '' || strpos($branch, '-') === 0 || strpos($branch, '..') !== false) {
+            return false;
+        }
+        return (bool) preg_match('/^[A-Za-z0-9._\/-]+$/', $branch);
+    }
+
+    /**
+     * Executes a whitelisted Git action against a validated project repository.
+     */
+    public static function runAction($repoPath, $action, array $params = []) {
+        $info = self::inspectPath($repoPath);
+        if (!$info['is_git']) {
+            return [
+                'success' => false,
+                'message' => $info['message'],
+                'output' => ''
+            ];
+        }
+
+        $path = $info['resolved_path'];
+
+        switch ($action) {
+            case 'fetch':
+                $res = self::execGit($path, ['fetch', '--all', '--prune']);
+                return [
+                    'success' => ($res['code'] === 0),
+                    'message' => ($res['code'] === 0) ? 'Fetched latest remote updates.' : 'Git fetch failed.',
+                    'output' => $res['output'] ?: 'Fetch completed (up to date).'
+                ];
+
+            case 'pull':
+                $res = self::execGit($path, ['pull']);
+                return [
+                    'success' => ($res['code'] === 0),
+                    'message' => ($res['code'] === 0) ? 'Pulled latest changes.' : 'Git pull failed.',
+                    'output' => $res['output']
+                ];
+
+            case 'push':
+                $res = self::execGit($path, ['push']);
+                if ($res['code'] !== 0 && stripos($res['stderr'], 'no upstream branch') !== false) {
+                    $bRes = self::execGit($path, ['rev-parse', '--abbrev-ref', 'HEAD']);
+                    $curBranch = trim($bRes['stdout']);
+                    if (self::isValidBranchName($curBranch) && $curBranch !== 'HEAD') {
+                        $res = self::execGit($path, ['push', '-u', 'origin', $curBranch]);
+                    }
+                }
+                return [
+                    'success' => ($res['code'] === 0),
+                    'message' => ($res['code'] === 0) ? 'Pushed commits to remote.' : 'Git push failed.',
+                    'output' => $res['output'] ?: 'Push completed.'
+                ];
+
+            case 'stage_all':
+                $res = self::execGit($path, ['add', '-A']);
+                return [
+                    'success' => ($res['code'] === 0),
+                    'message' => ($res['code'] === 0) ? 'All changes staged.' : 'Failed to stage changes.',
+                    'output' => $res['output'] ?: 'Staged all changes.'
+                ];
+
+            case 'stage_files':
+                $files = self::sanitizeFiles($params['files'] ?? []);
+                if (empty($files)) {
+                    return ['success' => false, 'message' => 'Select at least one file to stage.', 'output' => ''];
+                }
+                $res = self::execGit($path, array_merge(['add', '--'], $files));
+                return [
+                    'success' => ($res['code'] === 0),
+                    'message' => ($res['code'] === 0) ? 'Selected files staged.' : 'Failed to stage files.',
+                    'output' => $res['output'] ?: ('Staged ' . count($files) . ' file(s).')
+                ];
+
+            case 'unstage_all':
+                $res = self::execGit($path, ['restore', '--staged', '.']);
+                if ($res['code'] !== 0) {
+                    $res = self::execGit($path, ['reset']);
+                }
+                return [
+                    'success' => ($res['code'] === 0),
+                    'message' => ($res['code'] === 0) ? 'All changes unstaged.' : 'Failed to unstage changes.',
+                    'output' => $res['output'] ?: 'Unstaged all changes.'
+                ];
+
+            case 'unstage_files':
+                $files = self::sanitizeFiles($params['files'] ?? []);
+                if (empty($files)) {
+                    return ['success' => false, 'message' => 'Select at least one file to unstage.', 'output' => ''];
+                }
+                $res = self::execGit($path, array_merge(['restore', '--staged', '--'], $files));
+                if ($res['code'] !== 0) {
+                    $res = self::execGit($path, array_merge(['reset', 'HEAD', '--'], $files));
+                }
+                return [
+                    'success' => ($res['code'] === 0),
+                    'message' => ($res['code'] === 0) ? 'Selected files unstaged.' : 'Failed to unstage files.',
+                    'output' => $res['output'] ?: ('Unstaged ' . count($files) . ' file(s).')
+                ];
+
+            case 'commit':
+                $commitMsg = trim((string) ($params['message'] ?? ''));
+                if ($commitMsg === '') {
+                    return ['success' => false, 'message' => 'Commit message is required.', 'output' => ''];
+                }
+                $stageOutput = '';
+                if (!empty($params['stage_all'])) {
+                    $stageRes = self::execGit($path, ['add', '-A']);
+                    if ($stageRes['code'] !== 0) {
+                        return [
+                            'success' => false,
+                            'message' => 'Failed to stage files before commit.',
+                            'output' => $stageRes['output']
+                        ];
+                    }
+                    $stageOutput = $stageRes['output'];
+                }
+                $res = self::execGit($path, ['commit', '-m', $commitMsg]);
+                $combinedOut = trim($stageOutput . ($stageOutput !== '' ? "\n" : '') . $res['output']);
+                return [
+                    'success' => ($res['code'] === 0),
+                    'message' => ($res['code'] === 0) ? 'Changes committed successfully.' : 'Git commit failed.',
+                    'output' => $combinedOut
+                ];
+
+            case 'switch_branch':
+                $branch = trim((string) ($params['branch'] ?? ''));
+                if (!self::isValidBranchName($branch)) {
+                    return ['success' => false, 'message' => 'Invalid branch name.', 'output' => ''];
+                }
+                $res = self::execGit($path, ['checkout', $branch]);
+                return [
+                    'success' => ($res['code'] === 0),
+                    'message' => ($res['code'] === 0) ? "Switched to branch \"$branch\"." : 'Failed to switch branch.',
+                    'output' => $res['output']
+                ];
+
+            case 'create_branch':
+                $branch = trim((string) ($params['branch'] ?? ''));
+                if (!self::isValidBranchName($branch)) {
+                    return ['success' => false, 'message' => 'Invalid branch name. Use letters, numbers, ., _, /, or -.', 'output' => ''];
+                }
+                $res = self::execGit($path, ['checkout', '-b', $branch]);
+                return [
+                    'success' => ($res['code'] === 0),
+                    'message' => ($res['code'] === 0) ? "Created and switched to branch \"$branch\"." : 'Failed to create branch.',
+                    'output' => $res['output']
+                ];
+
+            case 'discard_file':
+                $files = self::sanitizeFiles([$params['file'] ?? '']);
+                if (empty($files)) {
+                    return ['success' => false, 'message' => 'Invalid file path.', 'output' => ''];
+                }
+                $file = $files[0];
+                $isUntracked = !empty($params['untracked']);
+                $res = $isUntracked
+                    ? self::execGit($path, ['clean', '-f', '--', $file])
+                    : self::execGit($path, ['checkout', '--', $file]);
+                return [
+                    'success' => ($res['code'] === 0),
+                    'message' => ($res['code'] === 0) ? "Discarded changes in \"$file\"." : 'Failed to discard changes.',
+                    'output' => $res['output'] ?: "Reverted $file"
+                ];
+
+            default:
+                return ['success' => false, 'message' => 'Unsupported Git action.', 'output' => ''];
+        }
+    }
+}

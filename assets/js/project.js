@@ -185,46 +185,140 @@ let projectTable = initDataTable({
             orderable: false,
             render: (data, type, row) => {
                 const isPinned = Number(row.is_pinned) === 1;
-                const pinBtn = `<button type="button" class="btn btn-sm btn-action-card rounded-3 d-inline-flex align-items-center justify-content-center transition-all btn-pin-project ${isPinned ? "is-pinned" : "hover-warning"}" row-id="${row.id}" title="${isPinned ? "Unpin project" : "Pin project to top"}"><i class="fas fa-thumbtack"></i></button>`;
                 const standardBtns = createDataTableBtns({
                     edit: true,
                     delete: true,
                     view: false,
                     data: `${row.id}`,
-                    name: "project",
-                    custom: [
-                        {
-                            anchor: true,
-                            href: "project-document.php?id=" + row.id,
-                            icon: "fa-regular fa-file-lines",
-                            id: "doc-project",
-                            title: "Project Document / PDF"
-                        }
-                    ]
+                    name: "project"
                 });
-                return `<div class="d-inline-flex align-items-center gap-1">${pinBtn}${standardBtns}</div>`;
+                const moreMenu = `
+                    <div class="dropdown d-inline-block">
+                        <button type="button"
+                                class="btn btn-sm btn-action-card rounded-3 d-inline-flex align-items-center justify-content-center transition-all hover-primary"
+                                data-bs-toggle="dropdown"
+                                data-bs-boundary="viewport"
+                                data-bs-popper-config='{"strategy":"fixed"}'
+                                aria-expanded="false"
+                                aria-label="More project actions"
+                                title="More actions">
+                            <i class="fas fa-ellipsis-vertical"></i>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end pms-row-dropdown">
+                            <li>
+                                <a class="dropdown-item" href="view-project.php?id=${row.id}">
+                                    <i class="far fa-eye text-primary me-2" style="width: 14px; text-align: center;"></i>View Project
+                                </a>
+                            </li>
+                            <li>
+                                <button type="button" class="dropdown-item btn-pin-project" row-id="${row.id}">
+                                    <i class="fas fa-thumbtack ${isPinned ? "text-warning" : "text-muted"} me-2" style="width: 14px; text-align: center;"></i>${isPinned ? "Unpin Project" : "Pin Project"}
+                                </button>
+                            </li>
+                            <li><hr class="dropdown-divider my-1"></li>
+                            <li>
+                                <a class="dropdown-item" href="project-document.php?id=${row.id}">
+                                    <i class="far fa-file-lines text-secondary me-2" style="width: 14px; text-align: center;"></i>Document / PDF
+                                </a>
+                            </li>
+                        </ul>
+                    </div>`;
+                return `<div class="d-inline-flex align-items-center gap-1">${standardBtns}${moreMenu}</div>`;
             }
         }
     ]
 });
 
-// Filter by Personal / Freelance project type
+let activeProjectKpiFilter = "";
+
+function updateProjectKpiSummary(rows) {
+    const list = Array.isArray(rows) ? rows : [];
+    const total = list.length;
+    let active = 0;
+    let completed = 0;
+    let pinned = 0;
+    let freelance = 0;
+    let personal = 0;
+
+    list.forEach(function(item) {
+        const isClosed = Number(item.phase_id) === 7;
+        if (isClosed) {
+            completed += 1;
+        } else {
+            active += 1;
+        }
+        if (Number(item.is_pinned) === 1) {
+            pinned += 1;
+        }
+        if (String(item.project_type || "Personal").toLowerCase() === "freelance") {
+            freelance += 1;
+        } else {
+            personal += 1;
+        }
+    });
+
+    $("#kpi-total-projects").text(total);
+    $("#kpi-active-projects").text(active);
+    $("#kpi-completed-projects").text(completed);
+    $("#kpi-pinned-projects").text(pinned);
+    $("#kpi-type-split").text(`${personal} Personal · ${freelance} Freelance`);
+}
+
+projectTable.on("xhr.dt", function(e, settings, json) {
+    updateProjectKpiSummary(json && Array.isArray(json.data) ? json.data : []);
+});
+
+projectTable.on("draw.dt", function() {
+    // Sync initial or reloaded rows when xhr event has already completed
+    const loadedRows = projectTable.rows().data().toArray();
+    if (loadedRows.length > 0 || !projectTable.ajax.json()) {
+        const json = projectTable.ajax.json();
+        updateProjectKpiSummary(json && Array.isArray(json.data) ? json.data : loadedRows);
+    }
+});
+
+// Filter by Personal / Freelance type and KPI quick-filter
 $.fn.dataTable.ext.search.push(function(settings, data, dataIndex) {
     if (!settings.nTable || settings.nTable.id !== "project-table") {
-        return true;
-    }
-    const selectedType = $("#project-type-filter").val();
-    if (!selectedType) {
         return true;
     }
     const rowData = settings.aoData[dataIndex] ? settings.aoData[dataIndex]._aData : null;
     if (!rowData) {
         return true;
     }
-    return String(rowData.project_type || "Personal").toLowerCase() === selectedType.toLowerCase();
+
+    const selectedType = $("#project-type-filter").val();
+    if (selectedType && String(rowData.project_type || "Personal").toLowerCase() !== selectedType.toLowerCase()) {
+        return false;
+    }
+
+    if (activeProjectKpiFilter === "active" && Number(rowData.phase_id) === 7) {
+        return false;
+    }
+    if (activeProjectKpiFilter === "completed" && Number(rowData.phase_id) !== 7) {
+        return false;
+    }
+    if (activeProjectKpiFilter === "pinned" && Number(rowData.is_pinned) !== 1) {
+        return false;
+    }
+
+    return true;
 });
 
 $("#project-type-filter").on("change", function() {
+    projectTable.draw();
+});
+
+$(document).on("click", ".pms-kpi-card", function() {
+    const clicked = String($(this).data("kpi-filter") || "");
+    activeProjectKpiFilter = (clicked !== "" && activeProjectKpiFilter === clicked) ? "" : clicked;
+
+    $(".pms-kpi-card").each(function() {
+        const cardFilter = String($(this).data("kpi-filter") || "");
+        const isCurrent = cardFilter === activeProjectKpiFilter;
+        $(this).toggleClass("is-active", isCurrent).attr("aria-pressed", isCurrent ? "true" : "false");
+    });
+
     projectTable.draw();
 });
 
@@ -366,6 +460,8 @@ createEdtRecordHandler({
         $("#description").val(data.description);
         $("#phase").val(data.phase_id);
         $("#edit-start-date").val(data.start_date || "");
+        $("#edit-repo-path").val(data.repo_path || "");
+        validateRepoPathStatus(data.repo_path || "", "#edit-repo-path-status");
         $(project.modalEditId).modal("toggle");
     }
 });
@@ -434,5 +530,6 @@ $(function() {
         $("#add-phase").val("1");
         $("#add-is-finished").prop("checked", false);
         $("#add-is-pinned").prop("checked", false);
+        validateRepoPathStatus("", "#add-repo-path-status");
     });
 });

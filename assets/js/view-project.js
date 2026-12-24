@@ -1,6 +1,7 @@
 const projectId = $("#project-id").val();
 let currentProjectData = null;
 let currentPhaseId = 1;
+let projectStakeholdersMap = {};
 
 $("#a-task-project-id, #e-task-project-id, #a-module-project-id, #e-module-project-id, #a-feature-project-id, #e-feature-project-id, #milestone-project-id, #stakeholder-project-id, #note-project-id")
     .val(projectId)
@@ -68,7 +69,12 @@ function loadProjectDetails() {
         $("#project-initials").text(initials);
         $("#project-name").text(name);
         $("#breadcrumb-project-name").text(name);
-        $("#project-description").text(data.description || "No description provided.");
+
+        const $desc = $("#project-description");
+        $desc.removeClass("is-expanded").text(data.description || "No description provided.");
+        const isOverflowing = $desc[0] && ($desc[0].scrollHeight > $desc[0].clientHeight + 2);
+        $("#btn-toggle-description").text("Read more").toggle(Boolean(isOverflowing));
+
         $("#project-status").html(getPhaseBadgeHtml(currentPhaseId, data.phase));
         $("#project-type-badge").html(getProjectTypeBadgeHtml(data.project_type));
         $("#project-start-date").html(
@@ -79,8 +85,50 @@ function loadProjectDetails() {
         $("#project-date-created").html(data.date_created ? formatReadableDate(data.date_created) : "&mdash;");
         $("#project-created-by").html(getAvatar(data.created_by_name, 26));
 
+        const phasePct = Math.min(100, Math.max(14, Math.round((currentPhaseId / 7) * 100)));
+        $("#header-phase-text").text(`Phase ${Math.min(7, currentPhaseId)}/7 · ${data.phase || "Planning"}`);
+        $("#header-phase-bar").css("width", `${phasePct}%`);
+
+        renderRepoPathOverview(data.repo_path, data.repo_status);
         generateMilestoneStepper();
+        if (typeof loadProjectGitStatus === "function") loadProjectGitStatus();
     });
+}
+
+function renderRepoPathOverview(repoPath, repoStatus) {
+    const $display = $("#project-repo-path-display");
+    const $badge = $("#project-repo-badge");
+    const $headerPill = $("#header-repo-pill");
+    const $headerText = $("#header-repo-text");
+    const $headerIcon = $headerPill.find("i");
+    const trimmed = String(repoPath || "").trim();
+
+    if (!trimmed) {
+        $display.html('<span class="text-muted fst-italic">Not configured</span>');
+        $badge.html('<span class="badge bg-light text-secondary border">No Path</span>');
+        $headerPill.attr("data-jump-tab", "#overview");
+        $headerIcon.attr("class", "fas fa-folder-tree text-muted");
+        $headerText.text("No codebase linked");
+        return;
+    }
+
+    $display.html(`<code class="bg-light border rounded-2 px-2 py-1 text-dark" style="font-size: 0.78rem;">${escapeHtml(trimmed)}</code>`);
+    if (repoStatus && repoStatus.is_git) {
+        $badge.html('<span class="badge bg-success-subtle text-success border border-success-subtle"><i class="fas fa-check-circle me-1"></i>Git Repository</span>');
+        $headerPill.attr("data-jump-tab", "#git");
+        $headerIcon.attr("class", "fab fa-git-alt text-success");
+        $headerText.text("Git ready");
+    } else if (repoStatus && repoStatus.exists) {
+        $badge.html('<span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle"><i class="fas fa-exclamation-triangle me-1"></i>Not a Git Repo</span>');
+        $headerPill.attr("data-jump-tab", "#overview");
+        $headerIcon.attr("class", "fas fa-folder text-warning");
+        $headerText.text("Folder (no .git)");
+    } else {
+        $badge.html('<span class="badge bg-danger-subtle text-danger border border-danger-subtle"><i class="fas fa-times-circle me-1"></i>Folder Not Found</span>');
+        $headerPill.attr("data-jump-tab", "#overview");
+        $headerIcon.attr("class", "fas fa-triangle-exclamation text-danger");
+        $headerText.text("Missing folder");
+    }
 }
 
 function getMilestone(pid, callback) {
@@ -150,6 +198,8 @@ function loadStakeholders() {
         const $list = $("#project-stakeholders-list");
         const rows = response && Array.isArray(response.data) ? response.data : [];
         $list.empty();
+        projectStakeholdersMap = {};
+        $("#header-stakeholders-count").text(rows.length);
 
         if (rows.length === 0) {
             $list.html('<span class="text-muted small fst-italic">No stakeholders added yet.</span>');
@@ -158,14 +208,21 @@ function loadStakeholders() {
         }
 
         rows.forEach(function(item) {
+            projectStakeholdersMap[String(item.id)] = item;
             const name = item.name || "Stakeholder";
             const initials = name.split(" ").filter(Boolean).map(w => w[0]).join("").toUpperCase().substring(0, 2) || "ST";
+            const status = String(item.status || "Active").toLowerCase() === "inactive" ? "Inactive" : "Active";
+            const isInactive = status === "Inactive";
             const roleHtml = item.role ? `<span class="text-muted" style="font-size: 0.76rem;">&middot; ${escapeHtml(item.role)}</span>` : "";
-            const emailAttr = item.email ? `title="${escapeHtml(item.email)}"` : "";
+            const statusIndicator = isInactive
+                ? '<span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle rounded-pill" style="font-size: 0.65rem;">Inactive</span>'
+                : '<span class="stakeholder-status-dot bg-success" title="Active"></span>';
+            const titleText = [item.email || "", "Click to view or update"].filter(Boolean).join(" — ");
 
             $list.append(`
-                <div class="stakeholder-chip" ${emailAttr}>
+                <div class="stakeholder-chip ${isInactive ? "is-inactive" : ""}" data-id="${item.id}" role="button" tabindex="0" title="${escapeHtml(titleText)}">
                     <span class="stakeholder-avatar">${escapeHtml(initials)}</span>
+                    ${statusIndicator}
                     <span class="fw-semibold text-dark">${escapeHtml(name)}</span>
                     ${roleHtml}
                     <button type="button"
@@ -237,9 +294,9 @@ function loadDashboardCounts() {
         type: "GET",
         dataType: "json",
         success: function(data) {
-            $("#tasks-count, #tab-tasks-count").text(data.tasks ?? 0);
-            $("#modules-count, #tab-modules-count").text(data.modules ?? 0);
-            $("#features-count, #tab-features-count").text(data.features ?? 0);
+            $("#tasks-count, #tab-tasks-count, .js-overview-tasks").text(data.tasks ?? 0);
+            $("#modules-count, #tab-modules-count, .js-overview-modules").text(data.modules ?? 0);
+            $("#features-count, #tab-features-count, .js-overview-features").text(data.features ?? 0);
             $("#tab-notes-count").text(data.notes ?? 0);
         },
         error: function(xhr, status, error) {
@@ -345,6 +402,32 @@ $.ajax({
     if (selected) $editPhase.val(selected);
 });
 
+function switchProjectWorkspaceTab(tabHref) {
+    const $link = $(`#projectTabs .project-nav-link[href="${tabHref}"]`);
+    if ($link.length === 0) return;
+
+    bootstrap.Tab.getOrCreateInstance($link[0]).show();
+    $link.trigger("click");
+
+    const tabsEl = document.getElementById("projectTabs");
+    if (tabsEl) {
+        tabsEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+}
+
+$(document).on("click", "#btn-toggle-description", function() {
+    const $desc = $("#project-description");
+    const expanded = $desc.toggleClass("is-expanded").hasClass("is-expanded");
+    $(this).text(expanded ? "Show less" : "Read more");
+});
+
+$(document).on("click", "[data-jump-tab]", function() {
+    const target = $(this).attr("data-jump-tab");
+    if (target) {
+        switchProjectWorkspaceTab(target);
+    }
+});
+
 // Navigation tabs handler
 $(document).on("click", ".project-nav-link", function(e) {
     e.preventDefault();
@@ -374,8 +457,23 @@ $(document).on("click", "#btn-edit-project", function() {
     $("#edit-project-description").val(currentProjectData.description);
     $("#edit-project-phase").val(String(currentProjectData.phase_id || "1"));
     $("#edit-project-start").val(currentProjectData.start_date || "");
+    $("#edit-project-repo-path").val(currentProjectData.repo_path || "");
+    validateRepoPathStatus(currentProjectData.repo_path || "", "#edit-project-repo-path-status");
 
     $("#edit-project-modal").modal("show");
+});
+
+// Dedicated Configure Local Path button handler (folder selection only)
+$(document).on("click", "#btn-configure-repo", function() {
+    if (!currentProjectData || typeof openProjectRepoConfigurator !== "function") return;
+
+    openProjectRepoConfigurator({
+        projectId: currentProjectData.id,
+        currentPath: currentProjectData.repo_path || "",
+        onSaved: function() {
+            loadProjectDetails();
+        }
+    });
 });
 
 // Update milestones button handler
@@ -391,8 +489,45 @@ $(document).on("click", "#btn-milestone-update", function(e) {
     });
 });
 
+// Open stakeholder modal (Add mode)
+$(document).on("click", "#btn-add-stakeholder", function() {
+    $("#stakeholder-form")[0].reset();
+    $("#stakeholder-id").val("");
+    $("#stakeholder-project-id").val(projectId);
+    $("#stakeholder-status").val("Active");
+    $("#stakeholderModalLabel").html('<i class="fas fa-user-plus me-2 text-primary"></i>Add Stakeholder');
+    $("#stakeholder-submit-btn").text("Add Stakeholder");
+    $("#stakeholder-modal").modal("show");
+});
+
+// Clickable stakeholder chip -> open Edit Stakeholder modal
+$(document).on("click", ".stakeholder-chip", function(e) {
+    if ($(e.target).closest(".btn-remove-stakeholder").length) return;
+    const id = String($(this).data("id") || "");
+    const item = projectStakeholdersMap[id];
+    if (!item) return;
+
+    $("#stakeholder-id").val(item.id);
+    $("#stakeholder-project-id").val(projectId);
+    $("#stakeholder-name").val(item.name || "");
+    $("#stakeholder-role").val(item.role || "");
+    $("#stakeholder-email").val(item.email || "");
+    $("#stakeholder-status").val(String(item.status || "Active").toLowerCase() === "inactive" ? "Inactive" : "Active");
+    $("#stakeholderModalLabel").html('<i class="fas fa-user-pen me-2 text-primary"></i>Edit Stakeholder');
+    $("#stakeholder-submit-btn").text("Save Changes");
+    $("#stakeholder-modal").modal("show");
+});
+
+$(document).on("keydown", ".stakeholder-chip", function(e) {
+    if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        $(this).trigger("click");
+    }
+});
+
 // Remove stakeholder handler
-$(document).on("click", ".btn-remove-stakeholder", function() {
+$(document).on("click", ".btn-remove-stakeholder", function(e) {
+    e.stopPropagation();
     const id = $(this).data("id");
 
     showConfirmDialog({
@@ -470,6 +605,47 @@ $(document).on("click", ".btn-delete-project-note", function() {
     });
 });
 
+// Add / Edit Stakeholder submit handler
+$(document).on("submit", "#stakeholder-form", function(e) {
+    e.preventDefault();
+    const id = ($("#stakeholder-id").val() || "").trim();
+    const isEdit = id !== "";
+
+    $.ajax({
+        url: isEdit ? "utilities/project-stakeholder/update.php" : "utilities/project-stakeholder/add.php",
+        type: "POST",
+        data: new FormData(this),
+        contentType: false,
+        processData: false,
+        dataType: "json"
+    }).done(function(response) {
+        if (response && response.success) {
+            $("#stakeholder-modal").modal("hide");
+            $("#stakeholder-form")[0].reset();
+            $("#stakeholder-id").val("");
+            $("#stakeholder-project-id").val(projectId);
+            loadStakeholders();
+            showToast({
+                type: "success",
+                title: isEdit ? "Changes Saved" : "Saved Successfully",
+                message: response.message || (isEdit ? "Stakeholder updated." : "Stakeholder added.")
+            });
+        } else {
+            showToast({
+                type: "error",
+                title: "Save Failed",
+                message: (response && response.message) || "Unable to save stakeholder."
+            });
+        }
+    }).fail(function() {
+        showToast({
+            type: "error",
+            title: "Request Failed",
+            message: "Unable to save stakeholder."
+        });
+    });
+});
+
 // Form handlers
 createFrmSubmitHandler([
     {
@@ -488,15 +664,6 @@ createFrmSubmitHandler([
         noReset: true,
         callback: function() {
             loadProjectDetails();
-        }
-    },
-    {
-        formId: "#stakeholder-form",
-        utilityURL: "utilities/project-stakeholder/add.php",
-        modalId: "#stakeholder-modal",
-        callback: function() {
-            $("#stakeholder-project-id").val(projectId);
-            loadStakeholders();
         }
     },
     {
