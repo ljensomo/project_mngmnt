@@ -52,7 +52,7 @@
                         <div class="d-flex align-items-start gap-3" style="min-width: 0; flex: 1;">
                             <div id="project-initials"
                                  class="rounded-3 bg-primary-subtle text-primary border border-primary-subtle d-flex align-items-center justify-content-center fw-bold flex-shrink-0"
-                                 style="width: 44px; height: 44px; font-size: 1rem;">
+                                 style="width: 46px; height: 46px; font-size: 1.05rem; overflow: hidden;">
                                 PR
                             </div>
                             <div style="min-width: 0; flex: 1;">

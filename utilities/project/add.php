@@ -26,6 +26,16 @@ $status = $isCompletedProject ? 3 : 1;
 $dateCompleted = $isCompletedProject ? date('Y-m-d H:i:s') : null;
 $startDate = isset($_POST['start_date']) && trim($_POST['start_date']) !== '' ? trim($_POST['start_date']) : null;
 
+$iconRes = Project::resolveIconSubmission(
+    $_FILES['project_icon_file'] ?? null,
+    $_POST['project_icon'] ?? null,
+    null,
+    !empty($_POST['clear_project_icon'])
+);
+if (!$iconRes['success']) {
+    exit(json_encode(['success' => false, 'message' => $iconRes['message']]));
+}
+
 $project = new Project();
 $project->setName($_POST['name']);
 $project->setDescription($_POST['description']);
@@ -37,6 +47,7 @@ $project->setSortOrder($project->getNextTopSortOrder());
 $project->setStartDate($startDate);
 $project->setRepoPath($_POST['repo_path'] ?? null);
 $project->setMainBranch($_POST['main_branch'] ?? 'main');
+$project->setProjectIcon($iconRes['value']);
 $project->setDateCompleted($dateCompleted);
 $project->setCreatedBy($_SESSION['user']['id']);
 

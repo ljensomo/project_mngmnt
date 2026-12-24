@@ -402,12 +402,28 @@ $currentPhaseId = $projectData ? (int) ($projectData['phase_id'] ?? 1) : 1;
             <article class="doc-sheet" id="project-document-sheet">
                 <!-- Document Header -->
                 <header class="doc-header d-flex flex-wrap justify-content-between align-items-start gap-3">
-                    <div style="flex: 1; min-width: 260px;">
-                        <div class="doc-eyebrow">Project Specification &amp; Status Report</div>
-                        <h1 class="doc-title"><?= docEsc($projectData['project_name']) ?></h1>
-                        <p class="text-secondary mb-0" style="font-size: 0.9rem; line-height: 1.55;">
-                            <?= nl2br(docEsc($projectData['description'] ?: 'No description provided.')) ?>
-                        </p>
+                    <div class="d-flex align-items-start gap-3" style="flex: 1; min-width: 260px;">
+                        <?php
+                            $docIconVal = trim((string) ($projectData['project_icon'] ?? ''));
+                            $docNameWords = array_values(array_filter(explode(' ', trim((string) ($projectData['project_name'] ?? 'Project')))));
+                            $docInitials = strtoupper(substr(implode('', array_map(fn($w) => $w[0], $docNameWords)), 0, 2)) ?: 'PR';
+                        ?>
+                        <div class="rounded-3 border bg-light d-flex align-items-center justify-content-center fw-bold text-primary flex-shrink-0 overflow-hidden" style="width: 48px; height: 48px; font-size: 1.05rem;">
+                            <?php if (strpos($docIconVal, 'icon:fa-') === 0): ?>
+                                <i class="fas <?= docEsc(preg_replace('/[^a-z0-9-]/i', '', substr($docIconVal, 5))) ?>"></i>
+                            <?php elseif ($docIconVal !== '' && is_file(__DIR__ . '/' . ltrim($docIconVal, '/\\'))): ?>
+                                <img src="<?= docEsc($docIconVal) ?>" alt="<?= docEsc($docInitials) ?>" style="width: 100%; height: 100%; object-fit: cover;">
+                            <?php else: ?>
+                                <?= docEsc($docInitials) ?>
+                            <?php endif; ?>
+                        </div>
+                        <div style="flex: 1; min-width: 0;">
+                            <div class="doc-eyebrow">Project Specification &amp; Status Report</div>
+                            <h1 class="doc-title"><?= docEsc($projectData['project_name']) ?></h1>
+                            <p class="text-secondary mb-0" style="font-size: 0.9rem; line-height: 1.55;">
+                                <?= nl2br(docEsc($projectData['description'] ?: 'No description provided.')) ?>
+                            </p>
+                        </div>
                     </div>
                     <div class="doc-meta-panel">
                         <div class="mb-1"><span class="text-muted">Project ID:</span> <strong>#<?= $projectId ?></strong></div>

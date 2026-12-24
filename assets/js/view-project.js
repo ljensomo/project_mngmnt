@@ -66,9 +66,13 @@ function loadProjectDetails() {
         currentPhaseId = parseInt(data.phase_id, 10) || 1;
 
         const name = data.project_name || "Project";
-        const initials = name.split(" ").filter(Boolean).map(w => w[0]).join("").toUpperCase().substring(0, 2) || "PR";
+        const iconVal = String(data.project_icon || "").trim();
+        const isImg = iconVal !== "" && !iconVal.startsWith("icon:fa-");
 
-        $("#project-initials").text(initials);
+        $("#project-initials")
+            .toggleClass("bg-white border", isImg)
+            .toggleClass("bg-primary-subtle text-primary border-primary-subtle", !isImg)
+            .html(buildProjectIconInnerHtml(name, iconVal));
         $("#project-name").text(name);
         $("#breadcrumb-project-name").text(name);
 
@@ -516,6 +520,7 @@ $(document).on("click", "#btn-edit-project", function() {
     $("#edit-project-start").val(currentProjectData.start_date || "");
     $("#edit-project-repo-path").val(currentProjectData.repo_path || "");
     $("#edit-project-main-branch").val(currentProjectData.main_branch || "main");
+    setProjectIconPickerValue($("#edit-project-modal"), currentProjectData.project_name, currentProjectData.project_icon);
     validateRepoPathStatus(currentProjectData.repo_path || "", "#edit-project-repo-path-status");
 
     $("#edit-project-modal").modal("show");

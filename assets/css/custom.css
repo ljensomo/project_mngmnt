@@ -1224,6 +1224,66 @@ button.pms-quick-chip.is-active {
     background-color: var(--color-primary-soft);
 }
 
+/* Project Icon / Image Picker & Avatars */
+.pms-icon-picker-box {
+    background-color: var(--color-surface-subtle);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    padding: 0.75rem 0.9rem;
+}
+
+.pms-icon-preview {
+    width: 48px;
+    height: 48px;
+    min-width: 48px;
+    border-radius: 12px;
+    background-color: var(--color-primary-soft);
+    border: 1px solid #bfdbfe;
+    color: var(--color-primary);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 1.05rem;
+    overflow: hidden;
+}
+
+.pms-icon-preview img,
+.pms-project-avatar-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.pms-icon-preset-btn {
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--color-border);
+    background-color: var(--color-surface);
+    color: var(--color-text-secondary);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.8rem;
+    cursor: pointer;
+    transition: border-color 0.14s ease, background-color 0.14s ease, color 0.14s ease;
+}
+
+.pms-icon-preset-btn:hover {
+    border-color: #93c5fd;
+    background-color: var(--color-primary-soft);
+    color: var(--color-primary);
+}
+
+.pms-icon-preset-btn.is-selected {
+    border-color: var(--color-primary);
+    background-color: var(--color-primary);
+    color: #ffffff;
+}
+
 .phase-step {
     position: relative;
     background-color: var(--color-surface-subtle);

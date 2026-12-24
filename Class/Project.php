@@ -15,6 +15,7 @@ class Project extends Database {
         'start_date',
         'repo_path',
         'main_branch',
+        'project_icon',
         'created_by',
         'date_created',
         'date_completed'
@@ -31,6 +32,7 @@ class Project extends Database {
     private $start_date;
     private $repo_path;
     private $main_branch = 'main';
+    private $project_icon;
     private $created_by;
     private $date_completed;
     private $select_columns = array();
@@ -86,6 +88,11 @@ class Project extends Database {
         $this->main_branch = $val !== '' ? $val : 'main';
     }
 
+    public function setProjectIcon($project_icon) {
+        $val = $project_icon !== null ? trim((string) $project_icon) : '';
+        $this->project_icon = $val === '' ? null : $val;
+    }
+
     public function setCreatedBy($created_by) {
         $this->created_by = $created_by;
     }
@@ -113,6 +120,7 @@ class Project extends Database {
             'start_date' => $this->start_date,
             'repo_path' => $this->repo_path,
             'main_branch' => $this->main_branch,
+            'project_icon' => $this->project_icon,
             'date_completed' => $this->date_completed
         ]);
     }
@@ -127,11 +135,89 @@ class Project extends Database {
             'start_date' => $this->start_date,
             'repo_path' => $this->repo_path,
             'main_branch' => $this->main_branch,
+            'project_icon' => $this->project_icon,
             'date_completed' => ($this->status == 3 || $this->phase_id == 7) ? date('Y-m-d H:i:s') : null,
             'id' => $this->id
         ];
 
         return $this->sqlUpdate($fields);
+    }
+
+    private static function deleteUploadedIconFile(?string $iconValue): void {
+        $iconValue = trim((string) ($iconValue ?? ''));
+        if ($iconValue === '' || strpos($iconValue, 'uploads/project_icons/') !== 0) {
+            return;
+        }
+        $projectRoot = dirname(__DIR__);
+        $fullPath = $projectRoot . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $iconValue);
+        if (is_file($fullPath)) {
+            @unlink($fullPath);
+        }
+    }
+
+    public static function resolveIconSubmission(?array $file, ?string $presetValue, ?string $existingIcon = null, bool $clearRequested = false): array {
+        // 1. New uploaded image takes priority
+        if ($file && isset($file['error']) && $file['error'] !== UPLOAD_ERR_NO_FILE) {
+            if ($file['error'] !== UPLOAD_ERR_OK) {
+                return ['success' => false, 'value' => $existingIcon, 'message' => 'Image upload failed (error code ' . (int) $file['error'] . ').'];
+            }
+            $maxBytes = 3 * 1024 * 1024;
+            if ((int) ($file['size'] ?? 0) > $maxBytes) {
+                return ['success' => false, 'value' => $existingIcon, 'message' => 'Project image must be 3 MB or smaller.'];
+            }
+
+            $ext = strtolower(pathinfo((string) ($file['name'] ?? ''), PATHINFO_EXTENSION));
+            $allowedExt = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg'];
+            if (!in_array($ext, $allowedExt, true)) {
+                return ['success' => false, 'value' => $existingIcon, 'message' => 'Unsupported image format. Use PNG, JPG, GIF, WebP, or SVG.'];
+            }
+
+            if (function_exists('finfo_open')) {
+                $finfo = @finfo_open(FILEINFO_MIME_TYPE);
+                $mime = $finfo ? @finfo_file($finfo, $file['tmp_name']) : null;
+                if ($finfo) @finfo_close($finfo);
+                $allowedMime = ['image/png', 'image/jpeg', 'image/gif', 'image/webp', 'image/svg+xml', 'text/plain', 'text/xml'];
+                if ($mime && !in_array($mime, $allowedMime, true)) {
+                    return ['success' => false, 'value' => $existingIcon, 'message' => 'Uploaded file is not a valid image.'];
+                }
+            }
+
+            $targetDir = dirname(__DIR__) . DIRECTORY_SEPARATOR . 'uploads' . DIRECTORY_SEPARATOR . 'project_icons';
+            if (!is_dir($targetDir) && !@mkdir($targetDir, 0775, true)) {
+                return ['success' => false, 'value' => $existingIcon, 'message' => 'Unable to create project_icons upload directory.'];
+            }
+
+            $filename = 'proj_' . date('Ymd_His') . '_' . bin2hex(random_bytes(4)) . '.' . $ext;
+            $destPath = $targetDir . DIRECTORY_SEPARATOR . $filename;
+            if (!@move_uploaded_file($file['tmp_name'], $destPath)) {
+                return ['success' => false, 'value' => $existingIcon, 'message' => 'Failed to save uploaded project image.'];
+            }
+
+            self::deleteUploadedIconFile($existingIcon);
+            return ['success' => true, 'value' => 'uploads/project_icons/' . $filename, 'message' => ''];
+        }
+
+        // 2. Explicit reset back to initials
+        if ($clearRequested) {
+            self::deleteUploadedIconFile($existingIcon);
+            return ['success' => true, 'value' => null, 'message' => ''];
+        }
+
+        // 3. FontAwesome preset icon (e.g. icon:fa-rocket)
+        $trimmed = trim((string) ($presetValue ?? ''));
+        if ($trimmed !== '') {
+            if (preg_match('/^icon:fa-[a-z0-9-]+$/', $trimmed)) {
+                if ($existingIcon !== $trimmed) {
+                    self::deleteUploadedIconFile($existingIcon);
+                }
+                return ['success' => true, 'value' => $trimmed, 'message' => ''];
+            }
+            if ($existingIcon !== null && $trimmed === $existingIcon) {
+                return ['success' => true, 'value' => $existingIcon, 'message' => ''];
+            }
+        }
+
+        return ['success' => true, 'value' => $existingIcon, 'message' => ''];
     }
 
     public function deleteById($id) {

@@ -125,10 +125,13 @@ function renderSpotlightProjects(projects) {
 
         $wrap.append(`
             <a href="view-project.php?id=${Number(p.id)}" class="pms-dash-row text-decoration-none">
-                <div class="min-w-0">
-                    <div class="fw-semibold text-dark small text-truncate">${pinHtml}${dashEscape(p.project_name)}</div>
-                    <div class="text-muted" style="font-size: 0.74rem;">
-                        ${dashEscape(p.phase || "Planning")} &middot; ${dashEscape(p.project_type || "Personal")}
+                <div class="d-flex align-items-center gap-2 min-w-0">
+                    ${renderProjectAvatarHtml(p, 32)}
+                    <div class="min-w-0">
+                        <div class="fw-semibold text-dark small text-truncate">${pinHtml}${dashEscape(p.project_name)}</div>
+                        <div class="text-muted" style="font-size: 0.74rem;">
+                            ${dashEscape(p.phase || "Planning")} &middot; ${dashEscape(p.project_type || "Personal")}
+                        </div>
                     </div>
                 </div>
                 <div class="d-flex align-items-center gap-1 flex-shrink-0">
