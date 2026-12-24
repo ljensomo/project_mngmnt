@@ -84,4 +84,86 @@ class ProjectStakeholder extends Database {
     public function deleteById($id) {
         return $this->sqlDelete($id);
     }
+
+    public function getSuggestions($currentProjectId = 0) {
+        if (!$this->conn) $this->connect();
+
+        $byName = [];
+
+        // 1. Existing stakeholders across projects (latest records first)
+        $stmt = $this->conn->query(
+            'SELECT project_id, name, role, email FROM ' . self::TABLE_NAME . ' ORDER BY id DESC'
+        );
+        $stakeRows = $stmt ? $stmt->fetchAll(\PDO::FETCH_ASSOC) : [];
+
+        foreach ($stakeRows as $row) {
+            $name = trim((string) ($row['name'] ?? ''));
+            if ($name === '') continue;
+
+            $key = strtolower($name);
+            $role = trim((string) ($row['role'] ?? ''));
+            $email = trim((string) ($row['email'] ?? ''));
+            $inProject = ((int) ($row['project_id'] ?? 0) === (int) $currentProjectId);
+
+            if (!isset($byName[$key])) {
+                $byName[$key] = [
+                    'name' => $name,
+                    'role' => $role,
+                    'email' => $email,
+                    'username' => '',
+                    'source' => 'Stakeholder',
+                    'in_project' => $inProject
+                ];
+            } else {
+                if ($byName[$key]['role'] === '' && $role !== '') {
+                    $byName[$key]['role'] = $role;
+                }
+                if ($byName[$key]['email'] === '' && $email !== '') {
+                    $byName[$key]['email'] = $email;
+                }
+                if ($inProject) {
+                    $byName[$key]['in_project'] = true;
+                }
+            }
+        }
+
+        // 2. Registered users
+        $uStmt = $this->conn->query(
+            'SELECT first_name, last_name, username FROM users ORDER BY first_name ASC, last_name ASC'
+        );
+        $userRows = $uStmt ? $uStmt->fetchAll(\PDO::FETCH_ASSOC) : [];
+
+        foreach ($userRows as $u) {
+            $fullName = trim(trim((string) ($u['first_name'] ?? '')) . ' ' . trim((string) ($u['last_name'] ?? '')));
+            if ($fullName === '') continue;
+
+            $key = strtolower($fullName);
+            $username = trim((string) ($u['username'] ?? ''));
+
+            if (!isset($byName[$key])) {
+                $byName[$key] = [
+                    'name' => $fullName,
+                    'role' => '',
+                    'email' => '',
+                    'username' => $username,
+                    'source' => 'User',
+                    'in_project' => false
+                ];
+            } else {
+                if ($byName[$key]['username'] === '' && $username !== '') {
+                    $byName[$key]['username'] = $username;
+                }
+                if ($byName[$key]['source'] === 'Stakeholder') {
+                    $byName[$key]['source'] = 'Stakeholder & User';
+                }
+            }
+        }
+
+        $suggestions = array_values($byName);
+        usort($suggestions, function ($a, $b) {
+            return strnatcasecmp($a['name'], $b['name']);
+        });
+
+        return $suggestions;
+    }
 }

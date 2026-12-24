@@ -66,6 +66,18 @@
                                 <span class="text-muted">Optional: point to a local folder (e.g. C:\xampp\htdocs\my_app).</span>
                             </small>
                         </div>
+
+                        <div class="col-12">
+                            <label for="edit-project-main-branch" class="form-label small fw-bold text-muted text-uppercase">
+                                Main Release Branch <span class="text-lowercase fw-normal">(target branch when releasing versions)</span>
+                            </label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light border-0 text-muted" style="border-radius: 8px 0 0 8px;">
+                                    <i class="fas fa-code-branch"></i>
+                                </span>
+                                <input type="text" class="form-control bg-light border-0 py-2 shadow-none font-monospace" id="edit-project-main-branch" name="main_branch" value="main" placeholder="e.g. main, master, production" style="font-size: 0.84rem; border-radius: 0 8px 8px 0;">
+                            </div>
+                        </div>
                     </div>
                 </div>
 
@@ -93,9 +105,25 @@
                 <input type="hidden" name="id" id="stakeholder-id" value="">
                 <input type="hidden" name="project_id" id="stakeholder-project-id">
                 <div class="modal-body p-4">
-                    <div class="mb-3">
+                    <div class="mb-3 position-relative">
                         <label for="stakeholder-name" class="form-label small fw-bold text-muted text-uppercase">Full Name</label>
-                        <input type="text" class="form-control bg-light border-0 py-2 shadow-none rounded-3" id="stakeholder-name" name="name" placeholder="e.g. Maria Santos" required>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light border-0 text-muted" style="border-radius: 8px 0 0 8px;">
+                                <i class="fas fa-magnifying-glass"></i>
+                            </span>
+                            <input type="text"
+                                   class="form-control bg-light border-0 py-2 shadow-none"
+                                   id="stakeholder-name"
+                                   name="name"
+                                   placeholder="Search existing stakeholders/users or enter name..."
+                                   autocomplete="off"
+                                   required
+                                   style="border-radius: 0 8px 8px 0;">
+                        </div>
+                        <div class="dropdown-menu w-100 pms-autocomplete-menu" id="stakeholder-suggestions-menu" role="listbox" aria-label="Stakeholder and user suggestions"></div>
+                        <small class="text-muted d-block mt-1" style="font-size: 0.72rem;">
+                            Type to search existing stakeholders or registered users, or add a new name.
+                        </small>
                     </div>
                     <div class="row g-3 mb-3">
                         <div class="col-md-7">

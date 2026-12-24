@@ -461,6 +461,7 @@ createEdtRecordHandler({
         $("#phase").val(data.phase_id);
         $("#edit-start-date").val(data.start_date || "");
         $("#edit-repo-path").val(data.repo_path || "");
+        $("#edit-main-branch").val(data.main_branch || "main");
         validateRepoPathStatus(data.repo_path || "", "#edit-repo-path-status");
         $(project.modalEditId).modal("toggle");
     }
@@ -530,6 +531,7 @@ $(function() {
         $("#add-phase").val("1");
         $("#add-is-finished").prop("checked", false);
         $("#add-is-pinned").prop("checked", false);
+        $("#add-main-branch").val("main");
         validateRepoPathStatus("", "#add-repo-path-status");
     });
 });

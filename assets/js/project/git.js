@@ -43,8 +43,25 @@ function loadGitReferenceOptions() {
     });
 }
 
+function showGitErrorState(message) {
+    $("#git-loading-state").hide();
+    $("#git-workspace").hide();
+    $("#git-unconfigured-state").hide();
+    $("#git-error-message").text(message || "Unable to load Git repository status.");
+    $("#git-error-state").show();
+    $("#tab-git-count").text("!").removeClass("bg-primary-subtle text-primary bg-secondary-subtle text-secondary").addClass("bg-danger-subtle text-danger");
+}
+
 function loadProjectGitStatus() {
-    if (!projectId) return;
+    if (!projectId) {
+        showGitErrorState("Missing project ID.");
+        return;
+    }
+
+    if (!$("#git-workspace").is(":visible") && !$("#git-unconfigured-state").is(":visible")) {
+        $("#git-error-state").hide();
+        $("#git-loading-state").show();
+    }
 
     $.ajax({
         url: "utilities/project-git/status.php",
@@ -53,12 +70,15 @@ function loadProjectGitStatus() {
         dataType: "json"
     }).done(function(response) {
         if (!response || !response.success || !response.data) {
+            showGitErrorState((response && response.message) || "Invalid response from Git status endpoint.");
             return;
         }
         const data = response.data;
         currentGitState = data;
 
         if (!data.ready) {
+            $("#git-loading-state").hide();
+            $("#git-error-state").hide();
             $("#git-workspace").hide();
             $("#git-unconfigured-state").show();
 
@@ -79,6 +99,8 @@ function loadProjectGitStatus() {
             return;
         }
 
+        $("#git-loading-state").hide();
+        $("#git-error-state").hide();
         $("#git-unconfigured-state").hide();
         $("#git-workspace").show();
 
@@ -127,6 +149,11 @@ function loadProjectGitStatus() {
 
         renderGitChanges(changes);
         renderGitCommits(Array.isArray(data.commits) ? data.commits : []);
+    }).fail(function(xhr) {
+        const msg = xhr && xhr.responseText
+            ? `Failed to load Git status (HTTP ${xhr.status || "error"}).`
+            : "Unable to connect to Git status service.";
+        showGitErrorState(msg);
     });
 }
 
@@ -405,5 +432,16 @@ $(document).on("click", "#btn-git-clear-output", function() {
     $("#git-command-output").removeClass("text-danger-emphasis").addClass("text-light").text("Ready.");
 });
 
-// Initial reference options load
+// Initial reference options and Git status load
 loadGitReferenceOptions();
+loadProjectGitStatus();
+
+$(document).on("click", "#btn-git-retry", function() {
+    loadProjectGitStatus();
+});
+
+$(document).on("click", '.project-nav-link[href="#git"]', function() {
+    if (!currentGitState) {
+        loadProjectGitStatus();
+    }
+});

@@ -65,6 +65,39 @@
                             <label class="form-label small fw-bold text-muted text-uppercase mb-1">Remarks / Change Log</label>
                             <textarea class="form-control bg-light border-0 py-2 shadow-none" name="remarks" placeholder="Briefly describe the goals or list fixed issues for this version..." rows="3" style="border-radius: 8px;"></textarea>
                         </div>
+
+                        <div class="col-12 pt-2 border-top">
+                            <div class="bg-light rounded-3 p-3 border border-light-subtle">
+                                <div class="d-flex align-items-center justify-content-between gap-2">
+                                    <div>
+                                        <label class="form-check-label fw-semibold text-dark d-block" for="version-create-git-branch" style="font-size: 0.85rem; cursor: pointer;">
+                                            <i class="fab fa-git-alt text-primary me-1"></i>Create &amp; switch to Git branch
+                                        </label>
+                                        <span class="text-muted d-block" id="version-git-repo-hint" style="font-size: 0.74rem;">
+                                            Creates a branch from the current HEAD in the project&apos;s linked repository.
+                                        </span>
+                                    </div>
+                                    <div class="form-check form-switch m-0">
+                                        <input class="form-check-input shadow-none" type="checkbox" role="switch" id="version-create-git-branch" name="create_git_branch" value="1" checked style="cursor: pointer;">
+                                    </div>
+                                </div>
+
+                                <div class="mt-2 pt-2 border-top border-light-subtle" id="version-git-branch-row">
+                                    <label for="version-git-branch" class="form-label small fw-bold text-muted text-uppercase mb-1">Branch Name</label>
+                                    <div class="input-group input-group-sm">
+                                        <span class="input-group-text bg-white border text-muted">
+                                            <i class="fas fa-code-branch"></i>
+                                        </span>
+                                        <input type="text"
+                                               class="form-control bg-white border font-monospace shadow-none"
+                                               id="version-git-branch"
+                                               name="git_branch"
+                                               value="v1.0.0"
+                                               placeholder="e.g. v1.0.0 or release/v1.0.0">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 </div>
 

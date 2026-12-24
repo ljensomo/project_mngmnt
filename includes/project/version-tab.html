@@ -11,9 +11,15 @@
             </div>
             <p class="text-muted small mb-0">Release history, active builds, and target schedules.</p>
         </div>
-        <button type="button" class="btn btn-sm btn-primary rounded-pill px-3 shadow-sm" data-bs-toggle="modal" data-bs-target="#version-modal">
-            <i class="fas fa-plus me-1"></i> New Version
-        </button>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <button type="button" class="btn btn-sm btn-light border rounded-pill px-3 btn-configure-main-branch" title="Configure main branch for releases">
+                <i class="fas fa-code-branch me-1 text-primary"></i>Main: <code id="version-main-branch-label" class="text-dark fw-semibold ms-1">main</code>
+                <i class="fas fa-pen ms-1 text-muted" style="font-size: 0.7rem;"></i>
+            </button>
+            <button type="button" class="btn btn-sm btn-primary rounded-pill px-3 fw-semibold shadow-sm" data-bs-toggle="modal" data-bs-target="#version-modal">
+                <i class="fas fa-plus me-1"></i> New Version
+            </button>
+        </div>
     </div>
 
     <div class="table-responsive">
