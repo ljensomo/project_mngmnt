@@ -139,7 +139,9 @@ class Database {
 
     public function sqlUpdate($parameters, $conditions = null){
 
+        $this->isSelectQuery = false;
         $this->isUpdateQuery = true;
+        $this->update_query = 'UPDATE ' . $this->table_name . ' SET ';
         // build parameterized columns
         $x = 1;
         $this->parameters = [];

@@ -302,6 +302,37 @@ $(document).on("click", ".btn-release-version", function() {
         `
         : `<p class="text-muted small mt-2 mb-0">No Git repository linked. This will mark <strong>v${esc(verNum)}</strong> as <strong>Active (Released)</strong> in the database.</p>`;
 
+    const logOptionHtml = `
+        <div class="form-check text-start mt-2 px-1">
+            <input class="form-check-input" type="checkbox" id="swal-release-log-errors" checked>
+            <label class="form-check-label small text-muted" for="swal-release-log-errors">
+                Log error &amp; diagnostic details if release fails
+            </label>
+        </div>
+        <div id="swal-release-error-box" class="alert alert-danger text-start small mt-2 mb-0" style="display: none;"></div>
+    `;
+
+    function renderReleaseFailure(errMsg, detailText, logPath) {
+        const $box = $("#swal-release-error-box");
+        const cleanDetail = String(detailText || "").trim();
+        const logNote = logPath
+            ? `<div class="mt-1 text-muted" style="font-size: 0.72rem;"><i class="fas fa-file-lines me-1"></i>Logged to <code>${esc(logPath)}</code></div>`
+            : "";
+        const preHtml = cleanDetail
+            ? `<pre class="mt-2 mb-0 p-2 bg-dark text-light rounded font-monospace" style="max-height: 130px; overflow: auto; white-space: pre-wrap; font-size: 0.73rem;">${esc(cleanDetail)}</pre>`
+            : "";
+
+        $box.html(`
+            <div class="fw-semibold"><i class="fas fa-triangle-exclamation me-1"></i>${esc(errMsg || "Release failed.")}</div>
+            ${preHtml}
+            ${logNote}
+        `).show();
+
+        if (typeof setGitCommandOutput === "function") {
+            setGitCommandOutput(`${errMsg || "Release failed."}${cleanDetail ? "\n\n" + cleanDetail : ""}`, true);
+        }
+    }
+
     Swal.fire({
         title: `Release v${esc(verNum)}?`,
         html: `
@@ -309,6 +340,7 @@ $(document).on("click", ".btn-release-version", function() {
                 Previous Active versions will be archived automatically.
             </p>
             ${gitSectionHtml}
+            ${logOptionHtml}
         `,
         icon: "question",
         showCancelButton: true,
@@ -329,8 +361,10 @@ $(document).on("click", ".btn-release-version", function() {
             });
         },
         preConfirm: function() {
+            $("#swal-release-error-box").hide().empty();
             const mergeToMain = isGitRepo && $("#swal-release-merge").is(":checked") ? 1 : 0;
             const sourceBranch = isGitRepo ? ($("#swal-release-source").val() || "").trim() : "";
+            const logErrors = $("#swal-release-log-errors").is(":checked") ? 1 : 0;
 
             return $.ajax({
                 url: version.utilityUrl + "release.php",
@@ -339,20 +373,32 @@ $(document).on("click", ".btn-release-version", function() {
                     project_id: projectId,
                     version_id: versionId,
                     merge_to_main: mergeToMain,
-                    source_branch: sourceBranch
+                    source_branch: sourceBranch,
+                    log_errors: logErrors
                 },
                 dataType: "json"
             }).then(function(response) {
                 if (!response || !response.success) {
-                    const detail = response && response.git_output
-                        ? `<div class="mt-2 p-2 bg-dark text-light rounded small font-monospace text-start" style="max-height:110px;overflow:auto;">${esc(response.git_output)}</div>`
-                        : "";
-                    Swal.showValidationMessage(`${esc((response && response.message) || "Release failed.")}${detail}`);
+                    const msg = (response && response.message) || "Release failed.";
+                    const detail = (response && (response.error_detail || response.git_output)) || "";
+                    renderReleaseFailure(msg, detail, response ? response.log_path : null);
+                    Swal.showValidationMessage("See error details above.");
                     return false;
                 }
                 return response;
             }).catch(function(err) {
-                Swal.showValidationMessage(`Request failed: ${err.statusText || "Network error"}`);
+                let msg = "Request failed";
+                let detail = "";
+                if (err && err.responseJSON) {
+                    msg = err.responseJSON.message || msg;
+                    detail = err.responseJSON.error_detail || err.responseJSON.git_output || "";
+                } else if (err) {
+                    msg = `Server error (HTTP ${err.status || "?"} ${err.statusText || ""})`.trim();
+                    const raw = String(err.responseText || "").trim();
+                    detail = raw.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().substring(0, 600);
+                }
+                renderReleaseFailure(msg, detail, null);
+                Swal.showValidationMessage("Release failed. Check error details above.");
             });
         }
     }).then(function(result) {
