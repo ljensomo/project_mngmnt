@@ -79,12 +79,18 @@ let versionTable = initDataTable({
         },
         {
             data: function(data) {
-                return createDataTableBtns({
+                const isReleasedActive = Number(data.status) === 3;
+                const verEsc = $("<div>").text(data.version_number || "").html();
+                const releaseBtn = !isReleasedActive
+                    ? `<button type="button" class="btn btn-sm btn-action-card rounded-3 d-inline-flex align-items-center justify-content-center transition-all hover-success btn-release-version" data-id="${data.id}" data-version="${verEsc}" title="Release &amp; merge to main branch"><i class="fas fa-rocket"></i></button>`
+                    : "";
+                const stdBtns = createDataTableBtns({
                     edit: true,
                     delete: true,
                     data: data.id,
                     name: "version"
                 });
+                return `<div class="d-inline-flex align-items-center gap-1">${releaseBtn}${stdBtns}</div>`;
             },
             className: "text-end no-wrap-column",
             orderable: false
@@ -235,4 +241,136 @@ createEdtRecordHandler({
         $("#version-release-date").val(data.date_released);
         $(version.modalEditId).modal("toggle");
     }
+});
+
+// Release version & optionally merge branch into configured main branch
+$(document).on("click", ".btn-release-version", function() {
+    const versionId = $(this).data("id");
+    const verNum = String($(this).data("version") || "").replace(/^v/i, "");
+    const mainBranch = (typeof currentProjectData !== "undefined" && currentProjectData && currentProjectData.main_branch)
+        ? String(currentProjectData.main_branch).trim() || "main"
+        : "main";
+    const isGitRepo = Boolean(
+        typeof currentProjectData !== "undefined" &&
+        currentProjectData &&
+        currentProjectData.repo_status &&
+        currentProjectData.repo_status.is_git
+    );
+
+    const branches = (typeof currentGitState !== "undefined" && currentGitState && Array.isArray(currentGitState.branches))
+        ? currentGitState.branches
+        : [];
+    const currentHead = (typeof currentGitState !== "undefined" && currentGitState && currentGitState.branch)
+        ? currentGitState.branch
+        : "";
+
+    const candidates = [`v${verNum}`, verNum, `release/v${verNum}`];
+    let defaultSource = currentHead;
+    for (const c of candidates) {
+        if (branches.some(b => b.name === c)) {
+            defaultSource = c;
+            break;
+        }
+    }
+
+    const esc = str => $("<div>").text(str == null ? "" : String(str)).html();
+    const branchOptions = branches.map(function(b) {
+        const selected = b.name === defaultSource ? "selected" : "";
+        return `<option value="${esc(b.name)}" ${selected}>${esc(b.name)}${b.current ? " (current)" : ""}</option>`;
+    }).join("");
+
+    const gitSectionHtml = isGitRepo
+        ? `
+            <div class="bg-light border rounded-3 p-3 text-start mt-2">
+                <div class="form-check form-switch mb-2">
+                    <input class="form-check-input" type="checkbox" role="switch" id="swal-release-merge" checked>
+                    <label class="form-check-label fw-semibold small text-dark" for="swal-release-merge">
+                        Merge into main branch (<code class="text-primary">${esc(mainBranch)}</code>)
+                    </label>
+                </div>
+                <div id="swal-release-source-wrap">
+                    <label for="swal-release-source" class="form-label small fw-bold text-muted text-uppercase mb-1">Source Branch</label>
+                    ${branches.length > 0
+                        ? `<select id="swal-release-source" class="form-select form-select-sm font-monospace">${branchOptions}</select>`
+                        : `<input type="text" id="swal-release-source" class="form-control form-control-sm font-monospace" value="${esc(defaultSource || ("v" + verNum))}">`
+                    }
+                    <small class="text-muted d-block mt-1" style="font-size: 0.72rem;">
+                        Checks out <code>${esc(mainBranch)}</code> and merges the selected branch.
+                    </small>
+                </div>
+            </div>
+        `
+        : `<p class="text-muted small mt-2 mb-0">No Git repository linked. This will mark <strong>v${esc(verNum)}</strong> as <strong>Active (Released)</strong> in the database.</p>`;
+
+    Swal.fire({
+        title: `Release v${esc(verNum)}?`,
+        html: `
+            <p class="text-muted small mb-1">
+                Previous Active versions will be archived automatically.
+            </p>
+            ${gitSectionHtml}
+        `,
+        icon: "question",
+        showCancelButton: true,
+        reverseButtons: true,
+        buttonsStyling: false,
+        confirmButtonText: isGitRepo ? "Release & Merge" : "Release Version",
+        cancelButtonText: "Cancel",
+        showLoaderOnConfirm: true,
+        allowOutsideClick: () => !Swal.isLoading(),
+        customClass: {
+            popup: "pms-modal-popup",
+            confirmButton: "btn btn-sm btn-primary rounded-pill px-4 fw-semibold shadow-sm",
+            cancelButton: "btn btn-sm btn-light border rounded-pill px-4"
+        },
+        didOpen: function() {
+            $("#swal-release-merge").on("change", function() {
+                $("#swal-release-source-wrap").toggle(this.checked);
+            });
+        },
+        preConfirm: function() {
+            const mergeToMain = isGitRepo && $("#swal-release-merge").is(":checked") ? 1 : 0;
+            const sourceBranch = isGitRepo ? ($("#swal-release-source").val() || "").trim() : "";
+
+            return $.ajax({
+                url: version.utilityUrl + "release.php",
+                type: "POST",
+                data: {
+                    project_id: projectId,
+                    version_id: versionId,
+                    merge_to_main: mergeToMain,
+                    source_branch: sourceBranch
+                },
+                dataType: "json"
+            }).then(function(response) {
+                if (!response || !response.success) {
+                    const detail = response && response.git_output
+                        ? `<div class="mt-2 p-2 bg-dark text-light rounded small font-monospace text-start" style="max-height:110px;overflow:auto;">${esc(response.git_output)}</div>`
+                        : "";
+                    Swal.showValidationMessage(`${esc((response && response.message) || "Release failed.")}${detail}`);
+                    return false;
+                }
+                return response;
+            }).catch(function(err) {
+                Swal.showValidationMessage(`Request failed: ${err.statusText || "Network error"}`);
+            });
+        }
+    }).then(function(result) {
+        if (!result.isConfirmed || !result.value) return;
+        const res = result.value;
+
+        if (res.git_output && typeof setGitCommandOutput === "function") {
+            setGitCommandOutput(res.git_output, false);
+        }
+
+        reloadDataTable(versionTable);
+        onVersionMutated();
+        if (typeof loadProjectDetails === "function") loadProjectDetails();
+
+        showToast({
+            type: "success",
+            title: res.title || "Version Released",
+            message: res.message || `Version v${verNum} released.`
+        });
+    });
 });

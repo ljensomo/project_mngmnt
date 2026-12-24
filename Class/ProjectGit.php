@@ -295,6 +295,96 @@ class ProjectGit {
     }
 
     /**
+     * Merges a source branch into the configured target/main branch cleanly.
+     */
+    public static function mergeBranch($repoPath, $sourceBranch, $targetBranch, $commitMessage = '') {
+        $info = self::inspectPath($repoPath);
+        if (!$info['is_git']) {
+            return [
+                'success' => false,
+                'message' => $info['message'],
+                'output' => ''
+            ];
+        }
+
+        $path = $info['resolved_path'];
+        $sourceBranch = trim((string) $sourceBranch);
+        $targetBranch = trim((string) $targetBranch);
+
+        if (!self::isValidBranchName($sourceBranch) || !self::isValidBranchName($targetBranch)) {
+            return [
+                'success' => false,
+                'message' => 'Invalid source or main branch name.',
+                'output' => ''
+            ];
+        }
+
+        if ($sourceBranch === $targetBranch) {
+            return [
+                'success' => true,
+                'already_on_target' => true,
+                'message' => "Source branch is already \"{$targetBranch}\".",
+                'output' => ''
+            ];
+        }
+
+        if (!self::branchExists($path, $sourceBranch)) {
+            return [
+                'success' => false,
+                'message' => "Source branch \"{$sourceBranch}\" does not exist locally.",
+                'output' => ''
+            ];
+        }
+
+        if (!self::branchExists($path, $targetBranch)) {
+            return [
+                'success' => false,
+                'message' => "Main branch \"{$targetBranch}\" does not exist locally.",
+                'output' => ''
+            ];
+        }
+
+        $dirtyCheck = self::execGit($path, ['status', '--porcelain']);
+        if (trim($dirtyCheck['stdout']) !== '') {
+            return [
+                'success' => false,
+                'message' => "Working tree has uncommitted changes. Commit or stash changes before merging into \"{$targetBranch}\".",
+                'output' => $dirtyCheck['stdout']
+            ];
+        }
+
+        $checkoutRes = self::execGit($path, ['checkout', $targetBranch]);
+        if ($checkoutRes['code'] !== 0) {
+            return [
+                'success' => false,
+                'message' => "Failed to switch to main branch \"{$targetBranch}\".",
+                'output' => $checkoutRes['output']
+            ];
+        }
+
+        $msg = trim((string) $commitMessage) !== ''
+            ? trim((string) $commitMessage)
+            : "Merge branch '{$sourceBranch}' into {$targetBranch}";
+
+        $mergeRes = self::execGit($path, ['merge', '--no-ff', $sourceBranch, '-m', $msg]);
+        if ($mergeRes['code'] !== 0) {
+            self::execGit($path, ['merge', '--abort']);
+            return [
+                'success' => false,
+                'message' => "Merge conflict or error merging \"{$sourceBranch}\" into \"{$targetBranch}\" (merge aborted).",
+                'output' => $mergeRes['output']
+            ];
+        }
+
+        return [
+            'success' => true,
+            'already_on_target' => false,
+            'message' => "Merged \"{$sourceBranch}\" into \"{$targetBranch}\".",
+            'output' => trim($checkoutRes['output'] . "\n" . $mergeRes['output'])
+        ];
+    }
+
+    /**
      * Executes a whitelisted Git action against a validated project repository.
      */
     public static function runAction($repoPath, $action, array $params = []) {

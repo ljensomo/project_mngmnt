@@ -14,6 +14,7 @@ class Project extends Database {
         'sort_order',
         'start_date',
         'repo_path',
+        'main_branch',
         'created_by',
         'date_created',
         'date_completed'
@@ -29,6 +30,7 @@ class Project extends Database {
     private $sort_order = 0;
     private $start_date;
     private $repo_path;
+    private $main_branch = 'main';
     private $created_by;
     private $date_completed;
     private $select_columns = array();
@@ -79,6 +81,11 @@ class Project extends Database {
         $this->repo_path = $val === '' ? null : $val;
     }
 
+    public function setMainBranch($main_branch) {
+        $val = $main_branch !== null ? trim((string) $main_branch) : '';
+        $this->main_branch = $val !== '' ? $val : 'main';
+    }
+
     public function setCreatedBy($created_by) {
         $this->created_by = $created_by;
     }
@@ -105,6 +112,7 @@ class Project extends Database {
             'sort_order' => $this->sort_order,
             'start_date' => $this->start_date,
             'repo_path' => $this->repo_path,
+            'main_branch' => $this->main_branch,
             'date_completed' => $this->date_completed
         ]);
     }
@@ -118,6 +126,7 @@ class Project extends Database {
             'phase_id' => $this->phase_id,
             'start_date' => $this->start_date,
             'repo_path' => $this->repo_path,
+            'main_branch' => $this->main_branch,
             'date_completed' => ($this->status == 3 || $this->phase_id == 7) ? date('Y-m-d H:i:s') : null,
             'id' => $this->id
         ];
@@ -134,6 +143,13 @@ class Project extends Database {
         $cleanPath = ($repoPath !== null && trim((string) $repoPath) !== '') ? trim((string) $repoPath) : null;
         $stmt = $this->conn->prepare('UPDATE ' . self::TABLE_NAME . ' SET repo_path = ? WHERE id = ?');
         return $stmt->execute([$cleanPath, intval($id)]);
+    }
+
+    public function updateMainBranch($id, $mainBranch) {
+        if (!$this->conn) $this->connect();
+        $clean = ($mainBranch !== null && trim((string) $mainBranch) !== '') ? trim((string) $mainBranch) : 'main';
+        $stmt = $this->conn->prepare('UPDATE ' . self::TABLE_NAME . ' SET main_branch = ? WHERE id = ?');
+        return $stmt->execute([$clean, intval($id)]);
     }
 
     public function togglePin($id) {

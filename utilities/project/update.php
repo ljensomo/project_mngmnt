@@ -21,6 +21,7 @@ $project->setPhaseId($phaseId);
 $project->setStatus($status);
 $project->setStartDate($startDate);
 $project->setRepoPath($_POST['repo_path'] ?? null);
+$project->setMainBranch($_POST['main_branch'] ?? 'main');
 
 if ($project->update()) {
     echo json_encode(['success' => true, 'message' => 'Project (' . htmlspecialchars($_POST['name']) . ') has been updated successfully.']);

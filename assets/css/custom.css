@@ -800,6 +800,13 @@ textarea:focus-visible,
     transform: translateY(-1px);
 }
 
+.hover-success:hover {
+    background-color: #f0fdf4 !important;
+    border-color: #bbf7d0 !important;
+    color: #15803d !important;
+    transform: translateY(-1px);
+}
+
 .hover-danger:hover {
     background-color: #fef2f2 !important;
     border-color: #fecaca !important;

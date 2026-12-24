@@ -92,6 +92,8 @@ function loadProjectDetails() {
         $("#header-phase-bar").css("width", `${phasePct}%`);
 
         renderRepoPathOverview(data.repo_path, data.repo_status);
+        const mainBranch = (data.main_branch && String(data.main_branch).trim()) ? String(data.main_branch).trim() : "main";
+        $("#version-main-branch-label, #project-main-branch-display").text(mainBranch);
         generateMilestoneStepper();
         if (typeof loadProjectGitStatus === "function") loadProjectGitStatus();
         const activeTabHref = $("#projectTabs .project-nav-link.active").attr("href") || "#tasks";
@@ -513,9 +515,113 @@ $(document).on("click", "#btn-edit-project", function() {
     $("#edit-project-phase").val(String(currentProjectData.phase_id || "1"));
     $("#edit-project-start").val(currentProjectData.start_date || "");
     $("#edit-project-repo-path").val(currentProjectData.repo_path || "");
+    $("#edit-project-main-branch").val(currentProjectData.main_branch || "main");
     validateRepoPathStatus(currentProjectData.repo_path || "", "#edit-project-repo-path-status");
 
     $("#edit-project-modal").modal("show");
+});
+
+// Configure Main Branch handler (used from Versions tab and Overview tab)
+$(document).on("click", ".btn-configure-main-branch", function() {
+    if (!currentProjectData) return;
+
+    const currentMain = (currentProjectData.main_branch && String(currentProjectData.main_branch).trim()) || "main";
+    const branches = (typeof currentGitState !== "undefined" && currentGitState && Array.isArray(currentGitState.branches))
+        ? currentGitState.branches
+        : [];
+
+    const optionsHtml = branches.map(function(b) {
+        const safeName = escapeHtml(b.name);
+        return `<option value="${safeName}">${safeName}${b.current ? " (current)" : ""}</option>`;
+    }).join("");
+
+    const quickSelectHtml = branches.length > 0
+        ? `
+            <div class="mb-2 text-start">
+                <label class="form-label small fw-bold text-muted text-uppercase">Pick From Repository Branches</label>
+                <select id="swal-main-branch-select" class="form-select form-select-sm font-monospace">
+                    <option value="">-- Choose detected branch --</option>
+                    ${optionsHtml}
+                </select>
+            </div>
+        `
+        : "";
+
+    Swal.fire({
+        title: "Configure Main Branch",
+        html: `
+            <p class="text-muted small mb-3">
+                Versions released with Git merge enabled will merge into this branch.
+            </p>
+            ${quickSelectHtml}
+            <div class="text-start">
+                <label for="swal-main-branch-input" class="form-label small fw-bold text-muted text-uppercase">Main Branch Name</label>
+                <input type="text" id="swal-main-branch-input" class="form-control form-control-sm font-monospace" value="${escapeHtml(currentMain)}" placeholder="e.g. main, master, production">
+            </div>
+        `,
+        showCancelButton: true,
+        reverseButtons: true,
+        buttonsStyling: false,
+        confirmButtonText: "Save Branch",
+        cancelButtonText: "Cancel",
+        showLoaderOnConfirm: true,
+        customClass: {
+            popup: "pms-modal-popup",
+            confirmButton: "btn btn-sm btn-primary rounded-pill px-4 fw-semibold shadow-sm",
+            cancelButton: "btn btn-sm btn-light border rounded-pill px-4"
+        },
+        didOpen: function() {
+            const $sel = $("#swal-main-branch-select");
+            const $inp = $("#swal-main-branch-input");
+            if ($sel.length) {
+                if ($sel.find(`option[value="${currentMain}"]`).length > 0) {
+                    $sel.val(currentMain);
+                }
+                $sel.on("change", function() {
+                    if ($(this).val()) {
+                        $inp.val($(this).val());
+                    }
+                });
+            }
+            $inp.trigger("focus");
+        },
+        preConfirm: function() {
+            const val = ($("#swal-main-branch-input").val() || "").trim();
+            if (!val) {
+                Swal.showValidationMessage("Please enter a main branch name.");
+                return false;
+            }
+            if (!/^[A-Za-z0-9._\/-]+$/.test(val) || val.startsWith("-") || val.includes("..")) {
+                Swal.showValidationMessage("Invalid branch name. Use letters, numbers, ., _, /, or -.");
+                return false;
+            }
+            return $.ajax({
+                url: "utilities/project/update-main-branch.php",
+                type: "POST",
+                data: { id: projectId, main_branch: val },
+                dataType: "json"
+            }).catch(function(err) {
+                Swal.showValidationMessage(`Request failed: ${err.statusText || "Network error"}`);
+            });
+        }
+    }).then(function(result) {
+        if (!result.isConfirmed) return;
+        const res = result.value;
+        if (res && res.success) {
+            loadProjectDetails();
+            showToast({
+                type: "success",
+                title: "Main Branch Saved",
+                message: res.message || "Main branch updated."
+            });
+        } else {
+            showToast({
+                type: "error",
+                title: "Update Failed",
+                message: (res && res.message) || "Unable to update main branch."
+            });
+        }
+    });
 });
 
 // Dedicated Configure Local Path button handler (folder selection only)

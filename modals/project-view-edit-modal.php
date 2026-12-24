@@ -66,6 +66,18 @@
                                 <span class="text-muted">Optional: point to a local folder (e.g. C:\xampp\htdocs\my_app).</span>
                             </small>
                         </div>
+
+                        <div class="col-12">
+                            <label for="edit-project-main-branch" class="form-label small fw-bold text-muted text-uppercase">
+                                Main Release Branch <span class="text-lowercase fw-normal">(target branch when releasing versions)</span>
+                            </label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light border-0 text-muted" style="border-radius: 8px 0 0 8px;">
+                                    <i class="fas fa-code-branch"></i>
+                                </span>
+                                <input type="text" class="form-control bg-light border-0 py-2 shadow-none font-monospace" id="edit-project-main-branch" name="main_branch" value="main" placeholder="e.g. main, master, production" style="font-size: 0.84rem; border-radius: 0 8px 8px 0;">
+                            </div>
+                        </div>
                     </div>
                 </div>
 
