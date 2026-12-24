@@ -949,3 +949,173 @@ $(function() {
         }
     });
 });
+
+// Shared Project Icon / Image Helpers
+const PROJECT_ICON_PRESETS = [
+    { value: "icon:fa-folder", label: "Folder" },
+    { value: "icon:fa-rocket", label: "Launch" },
+    { value: "icon:fa-code", label: "Code" },
+    { value: "icon:fa-cart-shopping", label: "Commerce" },
+    { value: "icon:fa-utensils", label: "Food" },
+    { value: "icon:fa-wallet", label: "Finance" },
+    { value: "icon:fa-shield-halved", label: "Security" },
+    { value: "icon:fa-mobile-screen", label: "Mobile" },
+    { value: "icon:fa-globe", label: "Web" },
+    { value: "icon:fa-chart-line", label: "Analytics" }
+];
+
+function getProjectInitialsText(name) {
+    const clean = String(name || "Project").trim();
+    return clean.split(/\s+/).filter(Boolean).map(w => w.charAt(0)).join("").toUpperCase().substring(0, 2) || "PR";
+}
+
+function getProjectAccentClass(name) {
+    const colors = ["primary", "indigo", "purple", "success", "info", "dark"];
+    const len = String(name || "Project").length;
+    return colors[len % colors.length];
+}
+
+function buildProjectIconInnerHtml(projectName, projectIcon) {
+    const iconVal = String(projectIcon || "").trim();
+    const initials = $("<div>").text(getProjectInitialsText(projectName)).html();
+
+    if (iconVal.startsWith("icon:fa-")) {
+        const faClass = iconVal.slice(5).replace(/[^a-z0-9-]/gi, "");
+        return `<i class="fas ${faClass}"></i>`;
+    }
+    if (iconVal !== "") {
+        const safeSrc = $("<div>").text(iconVal).html();
+        return `<img src="${safeSrc}" alt="${initials}" class="pms-project-avatar-img">`;
+    }
+    return initials;
+}
+
+function renderProjectAvatarHtml(project, size = 40, href = null) {
+    const name = (project && (project.project_name || project.name)) || "Project";
+    const iconVal = (project && project.project_icon) || "";
+    const colorClass = getProjectAccentClass(name);
+    const hasImage = iconVal && !iconVal.startsWith("icon:fa-");
+    const fontSize = Math.round(size * 0.42);
+    const radiusClass = size >= 44 ? "rounded-3" : "rounded-3";
+    const bgClasses = hasImage
+        ? "bg-white border"
+        : `bg-${colorClass}-subtle text-${colorClass} border border-${colorClass}-subtle`;
+    const inner = buildProjectIconInnerHtml(name, iconVal);
+    const style = `width: ${size}px; height: ${size}px; min-width: ${size}px; font-size: ${fontSize}px; overflow: hidden;`;
+
+    if (href) {
+        return `<a href="${href}" class="${radiusClass} ${bgClasses} d-inline-flex align-items-center justify-content-center fw-bold shadow-sm text-decoration-none flex-shrink-0" style="${style}">${inner}</a>`;
+    }
+    return `<div class="${radiusClass} ${bgClasses} d-inline-flex align-items-center justify-content-center fw-bold shadow-sm flex-shrink-0" style="${style}">${inner}</div>`;
+}
+
+function updateIconPickerPreview($picker, projectName, previewValue) {
+    const $preview = $picker.find(".pms-icon-preview");
+    const val = String(previewValue || "").trim();
+    $preview.html(buildProjectIconInnerHtml(projectName || "Project", val));
+    $picker.find(".pms-icon-preset-btn").each(function() {
+        $(this).toggleClass("is-selected", $(this).data("icon") === val);
+    });
+}
+
+function setProjectIconPickerValue($container, projectName, projectIcon) {
+    const $picker = $container.find(".pms-project-icon-picker");
+    if ($picker.length === 0) return;
+
+    const iconVal = String(projectIcon || "").trim();
+    $picker.data("project-name", projectName || "Project");
+    $picker.find('input[name="project_icon"]').val(iconVal);
+    $picker.find('input[name="clear_project_icon"]').val("0");
+    $picker.find('input[name="project_icon_file"]').val("");
+    updateIconPickerPreview($picker, projectName, iconVal);
+}
+
+function initProjectIconPickers() {
+    $(".pms-project-icon-picker").each(function() {
+        const $wrap = $(this);
+        if ($wrap.data("initialized")) return;
+        $wrap.data("initialized", true);
+
+        const presetsHtml = PROJECT_ICON_PRESETS.map(function(p) {
+            const cls = p.value.slice(5);
+            return `<button type="button" class="pms-icon-preset-btn" data-icon="${p.value}" title="${p.label}" aria-label="${p.label} icon"><i class="fas ${cls}"></i></button>`;
+        }).join("");
+
+        $wrap.html(`
+            <label class="form-label small fw-bold text-muted text-uppercase mb-1">
+                Project Icon / Image <span class="text-lowercase fw-normal">(optional)</span>
+            </label>
+            <div class="pms-icon-picker-box d-flex flex-wrap align-items-center gap-3">
+                <div class="pms-icon-preview">PR</div>
+                <div class="flex-grow-1 min-w-0">
+                    <div class="d-flex flex-wrap align-items-center gap-1 mb-2">
+                        ${presetsHtml}
+                    </div>
+                    <div class="d-flex flex-wrap align-items-center gap-2">
+                        <button type="button" class="btn btn-sm btn-light border rounded-pill px-3 btn-upload-project-icon" style="font-size: 0.75rem;">
+                            <i class="fas fa-image me-1 text-primary"></i>Upload Image
+                        </button>
+                        <button type="button" class="btn btn-sm btn-light border rounded-pill px-3 btn-reset-project-icon" style="font-size: 0.75rem;">
+                            Use Initials
+                        </button>
+                        <input type="file" name="project_icon_file" class="d-none project-icon-file-input" accept=".png,.jpg,.jpeg,.gif,.webp,.svg,image/*">
+                        <input type="hidden" name="project_icon" value="">
+                        <input type="hidden" name="clear_project_icon" value="0">
+                    </div>
+                </div>
+            </div>
+        `);
+
+        updateIconPickerPreview($wrap, "Project", "");
+    });
+}
+
+$(function() {
+    initProjectIconPickers();
+});
+
+$(document).on("click", ".pms-icon-preset-btn", function() {
+    const $picker = $(this).closest(".pms-project-icon-picker");
+    const iconVal = $(this).data("icon");
+    $picker.find('input[name="project_icon"]').val(iconVal);
+    $picker.find('input[name="clear_project_icon"]').val("0");
+    $picker.find('input[name="project_icon_file"]').val("");
+    updateIconPickerPreview($picker, $picker.data("project-name") || "Project", iconVal);
+});
+
+$(document).on("click", ".btn-upload-project-icon", function() {
+    $(this).closest(".pms-project-icon-picker").find(".project-icon-file-input").trigger("click");
+});
+
+$(document).on("change", ".project-icon-file-input", function() {
+    const file = this.files && this.files[0];
+    if (!file) return;
+    const $picker = $(this).closest(".pms-project-icon-picker");
+    $picker.find('input[name="project_icon"]').val("");
+    $picker.find('input[name="clear_project_icon"]').val("0");
+
+    const reader = new FileReader();
+    reader.onload = function(evt) {
+        updateIconPickerPreview($picker, $picker.data("project-name") || "Project", evt.target.result);
+    };
+    reader.readAsDataURL(file);
+});
+
+$(document).on("click", ".btn-reset-project-icon", function() {
+    const $picker = $(this).closest(".pms-project-icon-picker");
+    $picker.find('input[name="project_icon"]').val("");
+    $picker.find('input[name="clear_project_icon"]').val("1");
+    $picker.find('input[name="project_icon_file"]').val("");
+    updateIconPickerPreview($picker, $picker.data("project-name") || "Project", "");
+});
+
+$(document).on("input", '#project-form input[name="name"], #project-edit-form input[name="name"], #edit-project-form input[name="name"]', function() {
+    const $picker = $(this).closest("form").find(".pms-project-icon-picker");
+    const name = $(this).val() || "Project";
+    $picker.data("project-name", name);
+    const hasFile = $picker.find(".project-icon-file-input")[0] && $picker.find(".project-icon-file-input")[0].files.length > 0;
+    const presetOrExisting = $picker.find('input[name="project_icon"]').val();
+    if (!hasFile && !presetOrExisting) {
+        updateIconPickerPreview($picker, name, "");
+    }
+});

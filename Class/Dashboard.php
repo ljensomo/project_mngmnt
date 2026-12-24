@@ -86,6 +86,7 @@ class Dashboard {
                 p.phase_id,
                 p.is_pinned,
                 p.repo_path,
+                p.project_icon,
                 sp.phase,
                 (
                     SELECT COUNT(*)

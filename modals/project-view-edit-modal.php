@@ -12,6 +12,10 @@
             <form id="edit-project-form">
                 <input type="hidden" name="id" id="edit-project-id">
                 <div class="modal-body p-4">
+                    <div class="mb-3">
+                        <div class="pms-project-icon-picker" data-mode="edit-view"></div>
+                    </div>
+
                     <div class="row g-3 mb-3">
                         <div class="col-md-7">
                             <label for="edit-project-name" class="form-label small fw-bold text-muted text-uppercase">Project Name</label>

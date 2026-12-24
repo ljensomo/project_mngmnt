@@ -120,29 +120,17 @@ let projectTable = initDataTable({
                 }
 
                 let project_name = data.project_name ? data.project_name : "Project";
-                let initials = project_name
-                    .split(' ')
-                    .filter(Boolean)
-                    .map(word => word.charAt(0))
-                    .join('')
-                    .toUpperCase()
-                    .substring(0, 2) || "PR";
-
-                const colors = ['primary', 'indigo', 'purple', 'success', 'info', 'dark'];
-                const colorClass = colors[project_name.length % colors.length];
                 const isPinned = Number(data.is_pinned) === 1;
                 const pinIcon = isPinned
                     ? `<i class="fas fa-thumbtack text-warning me-1" title="Pinned project" style="font-size: 0.8rem;"></i>`
                     : "";
                 const safeName = $("<div>").text(project_name).html();
                 const safeDesc = $("<div>").text(description).html();
+                const avatarHtml = renderProjectAvatarHtml(data, 40, `view-project.php?id=${data.id}`);
 
                 return `
-                    <div class="d-flex align-items-center py-1">
-                        <a href="view-project.php?id=${data.id}" class="rounded-3 bg-${colorClass}-subtle text-${colorClass} d-flex align-items-center justify-content-center fw-bold me-3 shadow-sm border border-${colorClass}-subtle text-decoration-none"
-                            style="width: 40px; height: 40px; min-width: 40px; font-size: 0.9rem; letter-spacing: 0.5px;">
-                            ${initials}
-                        </a>
+                    <div class="d-flex align-items-center py-1 gap-3">
+                        ${avatarHtml}
 
                         <div>
                             <div class="d-flex flex-wrap align-items-center">
@@ -462,6 +450,7 @@ createEdtRecordHandler({
         $("#edit-start-date").val(data.start_date || "");
         $("#edit-repo-path").val(data.repo_path || "");
         $("#edit-main-branch").val(data.main_branch || "main");
+        setProjectIconPickerValue($(project.modalEditId), data.project_name, data.project_icon);
         validateRepoPathStatus(data.repo_path || "", "#edit-repo-path-status");
         $(project.modalEditId).modal("toggle");
     }
@@ -532,6 +521,7 @@ $(function() {
         $("#add-is-finished").prop("checked", false);
         $("#add-is-pinned").prop("checked", false);
         $("#add-main-branch").val("main");
+        setProjectIconPickerValue($(project.modalId), "Project", "");
         validateRepoPathStatus("", "#add-repo-path-status");
     });
 });
