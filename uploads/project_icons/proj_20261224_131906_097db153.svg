@@ -1,8 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" role="img" aria-label="DevPanel LJ Logo">
-  <rect x="2" y="2" width="60" height="60" rx="14" fill="#2563eb"/>
-  <path d="M16 23L20 27L28 19" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M34 23H48" stroke="#ffffff" stroke-width="4" stroke-linecap="round"/>
-  <path d="M17 37V45H24" stroke="#bfdbfe" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M31 37V42.5C31 45.2 28.6 46.4 26.5 45.1" stroke="#bfdbfe" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M37 41H48" stroke="rgba(255,255,255,0.65)" stroke-width="4" stroke-linecap="round"/>
-</svg>
