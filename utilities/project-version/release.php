@@ -77,6 +77,7 @@ try {
 
     $versionNumber = trim((string) ($versionData['version_number'] ?? ''));
     $mergeRequested = !isset($_POST['merge_to_main']) || !empty($_POST['merge_to_main']);
+    $pushRequested = !isset($_POST['push_to_remote']) || !empty($_POST['push_to_remote']);
 
     $projectModel = new Project();
     $projectData = $projectModel->getById($projectId);
@@ -93,6 +94,7 @@ try {
     $repoInfo = ProjectGit::inspectPath($repoPath);
 
     $gitMerged = false;
+    $gitPushed = false;
     $gitNotice = null;
     $gitOutput = '';
 
@@ -154,6 +156,40 @@ try {
             if (!empty($mergeRes['already_on_target'])) {
                 $gitNotice = $mergeRes['message'];
             }
+
+            if ($pushRequested) {
+                $pushRes = ProjectGit::pushBranch($resolvedPath, $mainBranch);
+                $pushOut = trim((string) ($pushRes['output'] ?? ''));
+                if ($pushOut !== '') {
+                    $gitOutput = trim($gitOutput . ($gitOutput !== '' ? "\n" : '') . $pushOut);
+                }
+
+                if (empty($pushRes['success'])) {
+                    $errMsg = $pushRes['message'] ?? "Git push of \"{$mainBranch}\" failed. Version was not released.";
+                    $logPath = logReleaseFailure($logEnabled, [
+                        'project_id' => $projectId,
+                        'version_id' => $versionId,
+                        'version_number' => $versionNumber,
+                        'source_branch' => $resolvedSourceBranch,
+                        'main_branch' => $mainBranch,
+                        'message' => $errMsg,
+                        'error_detail' => $gitOutput,
+                    ]);
+                    sendReleaseJson([
+                        'success' => false,
+                        'message' => $errMsg,
+                        'git_output' => $gitOutput,
+                        'error_detail' => $gitOutput,
+                        'logged' => $logPath !== null,
+                        'log_path' => $logPath,
+                    ]);
+                }
+
+                $gitPushed = !empty($pushRes['pushed']);
+                if (!empty($pushRes['no_remote'])) {
+                    $gitNotice = trim(($gitNotice ? $gitNotice . ' ' : '') . ($pushRes['message'] ?? ''));
+                }
+            }
         }
     }
 
@@ -190,8 +226,14 @@ try {
         ]);
     }
 
-    if ($gitMerged) {
-        $msg = "Version v{$versionNumber} released and merged \"{$resolvedSourceBranch}\" into \"{$mainBranch}\".";
+    if ($gitMerged && $gitPushed) {
+        $msg = "Version v{$versionNumber} released, merged \"{$resolvedSourceBranch}\" into \"{$mainBranch}\", and pushed to remote.";
+        $title = 'Released, Merged & Pushed';
+    } elseif ($gitPushed) {
+        $msg = "Version v{$versionNumber} released and pushed \"{$mainBranch}\" to remote." . ($gitNotice ? " {$gitNotice}" : '');
+        $title = 'Released & Pushed';
+    } elseif ($gitMerged) {
+        $msg = "Version v{$versionNumber} released and merged \"{$resolvedSourceBranch}\" into \"{$mainBranch}\"." . ($gitNotice ? " {$gitNotice}" : '');
         $title = 'Released & Merged';
     } elseif ($gitNotice !== null) {
         $msg = "Version v{$versionNumber} marked Active (Released). {$gitNotice}";
@@ -209,6 +251,7 @@ try {
         'main_branch' => $mainBranch,
         'source_branch' => $resolvedSourceBranch,
         'git_merged' => $gitMerged,
+        'git_pushed' => $gitPushed,
         'git_output' => $gitOutput,
     ]);
 } catch (Throwable $e) {
