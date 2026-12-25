@@ -1,0 +1,78 @@
+<!-- Manage .gitignore Modal -->
+<div class="modal fade" id="git-ignore-modal" tabindex="-1" aria-labelledby="gitIgnoreModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content">
+            <div class="modal-header border-bottom-0 pb-0">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="pms-modal-icon bg-secondary bg-opacity-10 text-secondary">
+                        <i class="fas fa-ban"></i>
+                    </div>
+                    <div>
+                        <h5 class="modal-title fw-bold mb-0" id="gitIgnoreModalLabel">Manage .gitignore</h5>
+                        <small class="text-muted">Configure files, folders, and path patterns to ignore in Git</small>
+                    </div>
+                </div>
+                <button type="button" class="btn-close shadow-none" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+
+            <div class="modal-body">
+                <!-- Add Rule Form -->
+                <form id="git-ignore-add-form" class="bg-light border rounded-3 p-3 mb-3">
+                    <label for="git-ignore-pattern-input" class="form-label text-uppercase mb-1">
+                        File, Folder, or Pattern to Ignore
+                    </label>
+                    <div class="input-group input-group-sm mb-2">
+                        <span class="input-group-text bg-white border text-muted">
+                            <i class="fas fa-eye-slash"></i>
+                        </span>
+                        <input type="text"
+                               class="form-control bg-white border font-monospace shadow-none"
+                               id="git-ignore-pattern-input"
+                               placeholder="e.g. uploads/, logs/, *.log, .env, path/to/file.php"
+                               autocomplete="off"
+                               required>
+                        <button type="submit" class="btn btn-primary px-3 fw-semibold" id="btn-git-ignore-add">
+                            <i class="fas fa-plus me-1"></i>Add Rule
+                        </button>
+                    </div>
+
+                    <div class="d-flex flex-wrap align-items-center gap-1 mb-2" id="git-ignore-presets">
+                        <span class="text-muted me-1" style="font-size: 0.72rem;">Quick add:</span>
+                        <?php
+                            $presets = ['uploads/', 'logs/', '*.log', '.env', 'node_modules/', 'vendor/', 'database_dumps/', 'Thumbs.db'];
+                            foreach ($presets as $preset):
+                        ?>
+                            <button type="button" class="btn btn-xs btn-light border rounded-pill px-2 py-0 font-monospace btn-git-ignore-preset" data-pattern="<?= htmlspecialchars($preset) ?>" style="font-size: 0.71rem;">
+                                + <?= htmlspecialchars($preset) ?>
+                            </button>
+                        <?php endforeach; ?>
+                    </div>
+
+                    <div class="form-check m-0">
+                        <input class="form-check-input" type="checkbox" id="git-ignore-untrack">
+                        <label class="form-check-label small text-muted" for="git-ignore-untrack">
+                            Untrack matching path from Git if already committed (keeps local files on disk)
+                        </label>
+                    </div>
+                </form>
+
+                <!-- Active .gitignore Rules -->
+                <div class="pms-git-panel">
+                    <div class="pms-git-panel-header d-flex justify-content-between align-items-center">
+                        <span class="fw-bold small text-dark text-uppercase" style="letter-spacing: 0.04em;">
+                            Active .gitignore Rules
+                        </span>
+                        <span class="badge bg-primary-subtle text-primary border border-primary-subtle" id="git-ignore-rules-count">0</span>
+                    </div>
+                    <div id="git-ignore-rules-list" class="p-2 d-flex flex-column gap-1" style="max-height: 260px; overflow-y: auto;">
+                        <div class="text-center text-muted py-4 small">Loading rules...</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="modal-footer border-top-0 pt-0">
+                <button type="button" class="btn btn-sm btn-light border rounded-pill px-4" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>

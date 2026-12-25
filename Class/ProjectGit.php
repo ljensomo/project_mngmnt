@@ -276,6 +276,244 @@ class ProjectGit {
         return array_values(array_unique($clean));
     }
 
+    public static function normalizeIgnorePattern($pattern) {
+        $pattern = str_replace('\\', '/', (string) $pattern);
+        if (strpos($pattern, "\n") !== false || strpos($pattern, "\r") !== false || strpos($pattern, "\0") !== false) {
+            return '';
+        }
+        $pattern = trim($pattern);
+        if ($pattern === '' || strpos($pattern, '#') === 0) {
+            return '';
+        }
+        if (strpos($pattern, './') === 0) {
+            $pattern = substr($pattern, 2);
+        }
+        return $pattern;
+    }
+
+    public static function getGitIgnore($repoPath) {
+        $info = self::inspectPath($repoPath);
+        if (!$info['is_git']) {
+            return [
+                'success' => false,
+                'message' => $info['message'],
+                'exists' => false,
+                'rules' => [],
+                'raw' => ''
+            ];
+        }
+
+        $file = $info['resolved_path'] . DIRECTORY_SEPARATOR . '.gitignore';
+        if (!is_file($file)) {
+            return [
+                'success' => true,
+                'exists' => false,
+                'rules' => [],
+                'raw' => ''
+            ];
+        }
+
+        $raw = (string) @file_get_contents($file);
+        $lines = preg_split('/\r\n|\r|\n/', $raw) ?: [];
+        $rules = [];
+        foreach ($lines as $idx => $line) {
+            $trimmed = trim($line);
+            if ($trimmed === '' || strpos($trimmed, '#') === 0) {
+                continue;
+            }
+            $rules[] = [
+                'pattern' => $trimmed,
+                'line' => $idx + 1,
+                'is_dir' => substr($trimmed, -1) === '/'
+            ];
+        }
+
+        return [
+            'success' => true,
+            'exists' => true,
+            'rules' => $rules,
+            'raw' => $raw
+        ];
+    }
+
+    public static function isPathTracked($repoPath, $relPath) {
+        $info = self::inspectPath($repoPath);
+        $clean = str_replace('\\', '/', trim((string) $relPath));
+        $clean = ltrim(rtrim($clean, '/'), '/');
+        if (!$info['is_git'] || $clean === '' || strpos($clean, '..') !== false || strpos($clean, '-') === 0) {
+            return false;
+        }
+        $res = self::execGit($info['resolved_path'], ['ls-files', '--error-unmatch', '--', $clean]);
+        return ($res['code'] === 0);
+    }
+
+    public static function addIgnoreRule($repoPath, $pattern, $untrack = false, $untrackTarget = '') {
+        $info = self::inspectPath($repoPath);
+        if (!$info['is_git']) {
+            return [
+                'success' => false,
+                'message' => $info['message'],
+                'rules' => [],
+                'output' => ''
+            ];
+        }
+
+        $cleanPattern = self::normalizeIgnorePattern($pattern);
+        if ($cleanPattern === '') {
+            return [
+                'success' => false,
+                'message' => 'Please enter a valid file, folder, or pattern to ignore.',
+                'rules' => self::getGitIgnore($info['resolved_path'])['rules'] ?? [],
+                'output' => ''
+            ];
+        }
+
+        $path = $info['resolved_path'];
+        $ignoreFile = $path . DIRECTORY_SEPARATOR . '.gitignore';
+        $raw = is_file($ignoreFile) ? (string) @file_get_contents($ignoreFile) : '';
+        $lines = $raw !== '' ? (preg_split('/\r\n|\r|\n/', $raw) ?: []) : [];
+
+        $alreadyPresent = false;
+        foreach ($lines as $line) {
+            if (trim($line) === $cleanPattern) {
+                $alreadyPresent = true;
+                break;
+            }
+        }
+
+        $addedToFile = false;
+        if (!$alreadyPresent) {
+            $newRaw = $raw;
+            if ($newRaw !== '' && !preg_match('/(\r\n|\r|\n)$/', $newRaw)) {
+                $newRaw .= PHP_EOL;
+            }
+            $newRaw .= $cleanPattern . PHP_EOL;
+
+            if (@file_put_contents($ignoreFile, $newRaw) === false) {
+                return [
+                    'success' => false,
+                    'message' => 'Unable to write .gitignore file.',
+                    'rules' => self::getGitIgnore($path)['rules'] ?? [],
+                    'output' => ''
+                ];
+            }
+            $addedToFile = true;
+        }
+
+        $outputLines = [];
+        if ($addedToFile) {
+            $outputLines[] = "Added \"{$cleanPattern}\" to .gitignore.";
+        } else {
+            $outputLines[] = "\"{$cleanPattern}\" is already present in .gitignore.";
+        }
+
+        $untrackedDone = false;
+        if ($untrack) {
+            $target = trim((string) ($untrackTarget !== '' ? $untrackTarget : $cleanPattern));
+            $target = str_replace('\\', '/', $target);
+            $target = trim($target, '/');
+            if ($target !== '' && strpos($target, '..') === false && strpos($target, '-') !== 0) {
+                $rmRes = self::execGit($path, ['rm', '-r', '--cached', '--ignore-unmatch', '--', $target]);
+                if ($rmRes['code'] !== 0) {
+                    $latest = self::getGitIgnore($path);
+                    return [
+                        'success' => false,
+                        'message' => "Added to .gitignore, but failed to untrack \"{$target}\".",
+                        'output' => trim(implode("\n", $outputLines) . "\n" . $rmRes['output']),
+                        'rules' => $latest['rules'] ?? []
+                    ];
+                }
+                if (trim($rmRes['output']) !== '') {
+                    $outputLines[] = trim($rmRes['output']);
+                }
+                $untrackedDone = true;
+            }
+        }
+
+        $latest = self::getGitIgnore($path);
+        $msg = $untrackedDone
+            ? "Ignored and untracked \"{$cleanPattern}\" (kept on disk)."
+            : ($addedToFile ? "Added \"{$cleanPattern}\" to .gitignore." : "\"{$cleanPattern}\" is already in .gitignore.");
+
+        return [
+            'success' => true,
+            'message' => $msg,
+            'already_ignored' => $alreadyPresent,
+            'untracked' => $untrackedDone,
+            'output' => implode("\n", $outputLines),
+            'rules' => $latest['rules'] ?? []
+        ];
+    }
+
+    public static function removeIgnoreRule($repoPath, $pattern) {
+        $info = self::inspectPath($repoPath);
+        if (!$info['is_git']) {
+            return [
+                'success' => false,
+                'message' => $info['message'],
+                'rules' => [],
+                'output' => ''
+            ];
+        }
+
+        $cleanPattern = self::normalizeIgnorePattern($pattern);
+        if ($cleanPattern === '') {
+            return [
+                'success' => false,
+                'message' => 'Invalid ignore rule.',
+                'rules' => self::getGitIgnore($info['resolved_path'])['rules'] ?? [],
+                'output' => ''
+            ];
+        }
+
+        $path = $info['resolved_path'];
+        $ignoreFile = $path . DIRECTORY_SEPARATOR . '.gitignore';
+        if (!is_file($ignoreFile)) {
+            return [
+                'success' => true,
+                'message' => 'No .gitignore file exists.',
+                'rules' => [],
+                'output' => ''
+            ];
+        }
+
+        $raw = (string) @file_get_contents($ignoreFile);
+        $lines = preg_split('/\r\n|\r|\n/', $raw) ?: [];
+        $kept = [];
+        $removed = false;
+
+        foreach ($lines as $line) {
+            if (trim($line) === $cleanPattern) {
+                $removed = true;
+                continue;
+            }
+            $kept[] = $line;
+        }
+
+        // Trim trailing extra blank lines while keeping a single newline if non-empty
+        while (!empty($kept) && trim((string) end($kept)) === '') {
+            array_pop($kept);
+        }
+
+        $newRaw = !empty($kept) ? (implode(PHP_EOL, $kept) . PHP_EOL) : '';
+        if (@file_put_contents($ignoreFile, $newRaw) === false) {
+            return [
+                'success' => false,
+                'message' => 'Unable to update .gitignore file.',
+                'rules' => self::getGitIgnore($path)['rules'] ?? [],
+                'output' => ''
+            ];
+        }
+
+        $latest = self::getGitIgnore($path);
+        return [
+            'success' => true,
+            'message' => $removed ? "Removed \"{$cleanPattern}\" from .gitignore." : "Rule not found in .gitignore.",
+            'output' => $removed ? "Removed \"{$cleanPattern}\" from .gitignore." : '',
+            'rules' => $latest['rules'] ?? []
+        ];
+    }
+
     public static function isValidBranchName($branch) {
         $branch = trim((string) $branch);
         if ($branch === '' || strpos($branch, '-') === 0 || strpos($branch, '..') !== false) {

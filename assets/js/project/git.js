@@ -189,6 +189,7 @@ function renderGitChanges(changes) {
             ? `<button type="button" class="btn btn-sm btn-light border rounded-3 py-0 px-2 btn-git-unstage-file" data-file="${safePath}" title="Unstage file" style="font-size: 0.72rem;">Unstage</button>`
             : `<button type="button" class="btn btn-sm btn-light border rounded-3 py-0 px-2 btn-git-stage-file" data-file="${safePath}" title="Stage file" style="font-size: 0.72rem;">Stage</button>`;
 
+        const ignoreBtn = `<button type="button" class="btn btn-sm btn-light border rounded-3 py-0 px-2 btn-git-ignore-file" data-file="${safePath}" data-untracked="${item.untracked ? "1" : "0"}" title="Ignore file or folder in .gitignore" style="font-size: 0.72rem;"><i class="fas fa-ban text-secondary"></i></button>`;
         const discardBtn = `<button type="button" class="btn btn-sm btn-light border text-danger rounded-3 py-0 px-2 btn-git-discard-file" data-file="${safePath}" data-untracked="${item.untracked ? "1" : "0"}" title="Discard changes" style="font-size: 0.72rem;"><i class="fas fa-undo"></i></button>`;
 
         $list.append(`
@@ -201,6 +202,7 @@ function renderGitChanges(changes) {
                 </div>
                 <div class="d-flex align-items-center gap-1 flex-shrink-0">
                     ${actionBtn}
+                    ${ignoreBtn}
                     ${discardBtn}
                 </div>
             </div>
@@ -444,4 +446,266 @@ $(document).on("click", '.project-nav-link[href="#git"]', function() {
     if (!currentGitState) {
         loadProjectGitStatus();
     }
+});
+
+// .gitignore Management & Row Ignore Actions
+let currentGitIgnoreRules = [];
+
+function renderGitIgnoreRules(rules) {
+    currentGitIgnoreRules = Array.isArray(rules) ? rules : [];
+    const $list = $("#git-ignore-rules-list");
+    $("#git-ignore-rules-count").text(currentGitIgnoreRules.length);
+    $list.empty();
+
+    const activeSet = new Set(currentGitIgnoreRules.map(r => r.pattern));
+    $(".btn-git-ignore-preset").each(function() {
+        const pat = $(this).data("pattern");
+        const exists = activeSet.has(pat);
+        $(this).prop("disabled", exists)
+            .toggleClass("opacity-50", exists);
+    });
+
+    if (currentGitIgnoreRules.length === 0) {
+        $list.html(`
+            <div class="text-center text-muted py-4 small fst-italic">
+                No active rules in .gitignore yet. Add a file, folder, or pattern above.
+            </div>
+        `);
+        return;
+    }
+
+    currentGitIgnoreRules.forEach(function(rule) {
+        const safePat = escapeHtml(rule.pattern);
+        const typeLabel = rule.is_dir ? "Folder" : (String(rule.pattern).includes("*") ? "Pattern" : "File / Path");
+        $list.append(`
+            <div class="d-flex align-items-center justify-content-between bg-light border rounded-3 px-3 py-1 gap-2">
+                <div class="d-flex align-items-center gap-2 min-w-0">
+                    <code class="text-dark small text-truncate">${safePat}</code>
+                    <span class="badge bg-white text-secondary border" style="font-size: 0.64rem !important;">${typeLabel}</span>
+                </div>
+                <button type="button"
+                        class="btn btn-sm btn-link text-danger p-0 px-1 btn-git-ignore-remove"
+                        data-pattern="${safePat}"
+                        title="Remove rule from .gitignore">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+        `);
+    });
+}
+
+function loadGitIgnoreRules() {
+    if (!projectId) return;
+    $("#git-ignore-rules-list").html('<div class="text-center text-muted py-4 small"><i class="fas fa-spinner fa-spin me-1"></i> Loading .gitignore rules...</div>');
+
+    $.ajax({
+        url: "utilities/project-git/gitignore.php",
+        type: "GET",
+        data: { project_id: projectId, action: "list" },
+        dataType: "json"
+    }).done(function(res) {
+        if (!res || !res.success) {
+            $("#git-ignore-rules-list").html(`<div class="text-center text-danger py-4 small">${escapeHtml((res && res.message) || "Unable to read .gitignore.")}</div>`);
+            return;
+        }
+        renderGitIgnoreRules(res.rules || []);
+    }).fail(function() {
+        $("#git-ignore-rules-list").html('<div class="text-center text-danger py-4 small">Failed to load .gitignore rules.</div>');
+    });
+}
+
+function submitAddGitIgnoreRule(pattern, untrack, untrackTarget, onDone) {
+    $.ajax({
+        url: "utilities/project-git/gitignore.php",
+        type: "POST",
+        data: {
+            project_id: projectId,
+            action: "add",
+            pattern: pattern,
+            untrack: untrack ? 1 : 0,
+            untrack_target: untrackTarget || ""
+        },
+        dataType: "json"
+    }).done(function(res) {
+        if (res && res.output) {
+            setGitCommandOutput(res.output, !res.success);
+        }
+        if (res && res.success) {
+            renderGitIgnoreRules(res.rules || []);
+            loadProjectGitStatus();
+            showToast({
+                type: "success",
+                title: ".gitignore Updated",
+                message: res.message || `Added "${pattern}" to .gitignore.`
+            });
+            if (typeof onDone === "function") onDone(res);
+        } else {
+            showToast({
+                type: "error",
+                title: "Ignore Failed",
+                message: (res && res.message) || "Unable to update .gitignore."
+            });
+        }
+    }).fail(function() {
+        showToast({
+            type: "error",
+            title: "Request Failed",
+            message: "Unable to update .gitignore."
+        });
+    });
+}
+
+$(document).on("click", "#btn-git-manage-ignore", function() {
+    $("#git-ignore-add-form")[0].reset();
+    loadGitIgnoreRules();
+    $("#git-ignore-modal").modal("show");
+});
+
+$(document).on("submit", "#git-ignore-add-form", function(e) {
+    e.preventDefault();
+    const pattern = ($("#git-ignore-pattern-input").val() || "").trim();
+    const untrack = $("#git-ignore-untrack").is(":checked");
+    if (!pattern) return;
+
+    const proceed = function() {
+        submitAddGitIgnoreRule(pattern, untrack, "", function() {
+            $("#git-ignore-pattern-input").val("");
+            $("#git-ignore-untrack").prop("checked", false);
+        });
+    };
+
+    if (untrack) {
+        showConfirmDialog({
+            title: `Untrack "${pattern}"?`,
+            text: "Git will stop tracking matching committed files (your local files stay on disk).",
+            confirmText: "Yes, ignore & untrack",
+            variant: "primary"
+        }).then(function(r) {
+            if (r.isConfirmed) proceed();
+        });
+    } else {
+        proceed();
+    }
+});
+
+$(document).on("click", ".btn-git-ignore-preset", function() {
+    const pattern = String($(this).data("pattern") || "").trim();
+    if (!pattern) return;
+    submitAddGitIgnoreRule(pattern, $("#git-ignore-untrack").is(":checked"), "");
+});
+
+$(document).on("click", ".btn-git-ignore-remove", function() {
+    const pattern = String($(this).data("pattern") || "").trim();
+    if (!pattern) return;
+
+    $.ajax({
+        url: "utilities/project-git/gitignore.php",
+        type: "POST",
+        data: { project_id: projectId, action: "remove", pattern: pattern },
+        dataType: "json"
+    }).done(function(res) {
+        if (res && res.output) {
+            setGitCommandOutput(res.output, !res.success);
+        }
+        if (res && res.success) {
+            renderGitIgnoreRules(res.rules || []);
+            loadProjectGitStatus();
+            showToast({
+                type: "success",
+                title: "Rule Removed",
+                message: res.message || `Removed "${pattern}".`
+            });
+        } else {
+            showToast({
+                type: "error",
+                title: "Remove Failed",
+                message: (res && res.message) || "Unable to remove ignore rule."
+            });
+        }
+    });
+});
+
+// Ignore file or parent folder directly from Working Tree Changes row
+$(document).on("click", ".btn-git-ignore-file", function() {
+    const rawFile = String($(this).data("file") || "").replace(/\\/g, "/").trim();
+    const isUntracked = $(this).data("untracked") == 1;
+    if (!rawFile) return;
+
+    const slashIdx = rawFile.lastIndexOf("/");
+    const parentFolder = slashIdx > 0 ? rawFile.substring(0, slashIdx + 1) : "";
+    const esc = str => $("<div>").text(str == null ? "" : String(str)).html();
+
+    const folderOptionHtml = parentFolder
+        ? `
+            <div class="form-check mb-1">
+                <input class="form-check-input" type="radio" name="swal-ignore-choice" id="swal-ignore-folder" value="${esc(parentFolder)}">
+                <label class="form-check-label small text-dark" for="swal-ignore-folder">
+                    Ignore parent folder: <code class="text-primary">${esc(parentFolder)}</code>
+                </label>
+            </div>
+        `
+        : "";
+
+    const trackedHtml = !isUntracked
+        ? `
+            <div class="alert alert-warning py-2 px-3 small text-start mt-2 mb-0">
+                <div class="fw-semibold mb-1"><i class="fas fa-exclamation-triangle me-1"></i>Already tracked by Git</div>
+                <div class="form-check m-0">
+                    <input class="form-check-input" type="checkbox" id="swal-ignore-untrack-row" checked>
+                    <label class="form-check-label text-dark" for="swal-ignore-untrack-row">
+                        Untrack from Git index (<code>git rm --cached</code>) while keeping local file
+                    </label>
+                </div>
+            </div>
+        `
+        : "";
+
+    Swal.fire({
+        title: "Ignore in .gitignore",
+        html: `
+            <div class="bg-light border rounded-3 p-3 text-start">
+                <div class="form-check mb-1">
+                    <input class="form-check-input" type="radio" name="swal-ignore-choice" id="swal-ignore-exact" value="${esc(rawFile)}" checked>
+                    <label class="form-check-label small text-dark" for="swal-ignore-exact">
+                        Ignore this file: <code class="text-primary">${esc(rawFile)}</code>
+                    </label>
+                </div>
+                ${folderOptionHtml}
+                <div class="mt-2 pt-2 border-top">
+                    <label for="swal-ignore-custom" class="form-label small fw-bold text-muted text-uppercase mb-1">Pattern to Add</label>
+                    <input type="text" id="swal-ignore-custom" class="form-control form-control-sm font-monospace" value="${esc(rawFile)}">
+                </div>
+            </div>
+            ${trackedHtml}
+        `,
+        icon: "question",
+        showCancelButton: true,
+        reverseButtons: true,
+        buttonsStyling: false,
+        confirmButtonText: "Add to .gitignore",
+        cancelButtonText: "Cancel",
+        customClass: {
+            popup: "pms-modal-popup",
+            confirmButton: "btn btn-sm btn-primary rounded-pill px-4 fw-semibold shadow-sm",
+            cancelButton: "btn btn-sm btn-light border rounded-pill px-4"
+        },
+        didOpen: function() {
+            $('input[name="swal-ignore-choice"]').on("change", function() {
+                $("#swal-ignore-custom").val($(this).val());
+            });
+        },
+        preConfirm: function() {
+            const pat = ($("#swal-ignore-custom").val() || "").trim();
+            if (!pat) {
+                Swal.showValidationMessage("Please enter a path or pattern to ignore.");
+                return false;
+            }
+            const shouldUntrack = !isUntracked && $("#swal-ignore-untrack-row").is(":checked");
+            return { pattern: pat, untrack: shouldUntrack };
+        }
+    }).then(function(result) {
+        if (!result.isConfirmed || !result.value) return;
+        const { pattern, untrack } = result.value;
+        submitAddGitIgnoreRule(pattern, untrack, pattern);
+    });
 });
