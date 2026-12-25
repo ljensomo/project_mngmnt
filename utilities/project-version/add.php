@@ -8,7 +8,7 @@ require_once '../../Class/ProjectVersion.php';
 require_once '../../Class/ProjectGit.php';
 require_once '../../utilities/utilities.php';
 
-isValidRequest([$_POST['project-id'], $_POST['status']]);
+isValidRequest([$_POST['project-id']]);
 
 $projectId = intval($_POST['project-id']);
 $version = new ProjectVersion($projectId);
@@ -64,7 +64,8 @@ if ($version->hasVersion()) {
 $version->setVersionNumber($targetVersionNumber);
 $version->setTargetDateRelease($_POST['release_date'] ?? '');
 $version->setRemarks($_POST['remarks'] ?? '');
-$version->setStatus($_POST['status']);
+$statusVal = isset($_POST['status']) && $_POST['status'] !== '' ? intval($_POST['status']) : 1;
+$version->setStatus($statusVal);
 
 if (!$version->add()) {
     echo json_encode(['success' => false, 'message' => 'Failed to create version.']);
