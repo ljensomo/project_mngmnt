@@ -1528,6 +1528,9 @@ button.pms-quick-chip.is-active {
     width: 52px;
     height: 52px;
     border-radius: 14px;
+    border: 1px solid var(--color-border);
+    box-shadow: var(--shadow-xs);
+    background-color: #ffffff;
     display: inline-flex;
     align-items: center;
     justify-content: center;
