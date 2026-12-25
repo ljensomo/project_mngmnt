@@ -733,9 +733,22 @@ $currentPhaseId = $projectData ? (int) ($projectData['phase_id'] ?? 1) : 1;
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    <?php foreach ($technologies as $tech): ?>
+                                    <?php foreach ($technologies as $tech):
+                                        $techIcon = trim((string) ($tech['icon'] ?? ''));
+                                        $isTechImg = $techIcon !== '' && strpos($techIcon, 'uploads/tech_icons/') === 0;
+                                        $isTechFa = $techIcon !== '' && preg_match('/^(fas|far|fab|fa-solid|fa-regular|fa-brands)\s+fa-[a-z0-9-]+$/', $techIcon);
+                                    ?>
                                         <tr>
-                                            <td class="fw-semibold"><?= docEsc($tech['technology']) ?></td>
+                                            <td class="fw-semibold">
+                                                <span class="d-inline-flex align-items-center gap-2">
+                                                    <?php if ($isTechImg): ?>
+                                                        <img src="<?= docEsc($techIcon) ?>" alt="" style="width: 18px; height: 18px; object-fit: cover; border-radius: 4px;">
+                                                    <?php elseif ($isTechFa): ?>
+                                                        <i class="<?= docEsc($techIcon) ?> text-primary"></i>
+                                                    <?php endif; ?>
+                                                    <span><?= docEsc($tech['technology']) ?></span>
+                                                </span>
+                                            </td>
                                             <td><span class="doc-pill"><?= docEsc($tech['type'] ?: 'Other') ?></span></td>
                                             <td class="text-secondary"><?= nl2br(docEsc($tech['description'] ?: '—')) ?></td>
                                         </tr>
