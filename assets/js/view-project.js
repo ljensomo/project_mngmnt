@@ -305,7 +305,7 @@ function loadDashboardCounts() {
         dataType: "json",
         success: function(data) {
             $("#tasks-count, #tab-tasks-count, .js-overview-tasks").text(data.tasks ?? 0);
-            $("#modules-count, #tab-modules-count, .js-overview-modules").text(data.modules ?? 0);
+            $("#modules-count, #tab-modules-count, #mf-header-modules-count, .js-overview-modules").text(data.modules ?? 0);
             $("#features-count, #tab-features-count, .js-overview-features").text(data.features ?? 0);
             $("#tab-notes-count").text(data.notes ?? 0);
         },
@@ -422,7 +422,11 @@ function syncHeaderQuickChips(tabHref, clickedEl) {
 
     const $subMatches = $(`.pms-chip-sublink[data-jump-tab="${tabHref}"]`);
     if ($subMatches.length > 0) {
-        $subMatches.addClass("is-active").attr("aria-pressed", "true");
+        if (clickedEl && $(clickedEl).hasClass("pms-chip-sublink")) {
+            $(clickedEl).addClass("is-active").attr("aria-pressed", "true");
+        } else {
+            $subMatches.addClass("is-active").attr("aria-pressed", "true");
+        }
         $("#header-work-pill").addClass("is-active");
         return;
     }

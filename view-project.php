@@ -91,7 +91,7 @@
                                         <strong id="modules-count">0</strong> modules
                                     </button>
                                     <span class="text-muted">&middot;</span>
-                                    <button type="button" class="pms-chip-sublink" data-jump-tab="#features" title="View project features">
+                                    <button type="button" class="pms-chip-sublink" data-jump-tab="#modules" title="View project features inside modules">
                                         <strong id="features-count">0</strong> features
                                     </button>
                                 </span>
@@ -122,8 +122,7 @@
                         <?php
                             $tabs = [
                                 ['id' => '#tasks', 'target' => 'tasks-tab', 'label' => 'Tasks', 'icon' => 'fa-tasks', 'countId' => 'tab-tasks-count'],
-                                ['id' => '#modules', 'target' => 'modules-tab', 'label' => 'Modules', 'icon' => 'fa-cubes', 'countId' => 'tab-modules-count'],
-                                ['id' => '#features', 'target' => 'features-tab', 'label' => 'Features', 'icon' => 'fa-rocket', 'countId' => 'tab-features-count'],
+                                ['id' => '#modules', 'target' => 'modules-tab', 'label' => 'Modules &amp; Features', 'icon' => 'fa-cubes', 'countId' => 'tab-modules-count'],
                                 ['id' => '#versions', 'target' => 'versions-tab', 'label' => 'Versions', 'icon' => 'fa-code-branch', 'countId' => null],
                                 ['id' => '#technologies', 'target' => 'technologies-tab', 'label' => 'Technologies', 'icon' => 'fa-microchip', 'countId' => null],
                                 ['id' => '#notes', 'target' => 'notes-tab', 'label' => 'Notes &amp; Comments', 'icon' => 'fa-comments', 'countId' => 'tab-notes-count'],
@@ -151,7 +150,6 @@
                     <div class="tab-content">
                         <div class="tab-pane fade show active" id="tasks"><?php include 'includes/project/tasks-tab.html'; ?></div>
                         <div class="tab-pane fade" id="modules"><?php include 'includes/project/modules-tab.html'; ?></div>
-                        <div class="tab-pane fade" id="features"><?php include 'includes/project/features-tab.html'; ?></div>
                         <div class="tab-pane fade" id="versions"><?php include 'includes/project/version-tab.html'; ?></div>
                         <div class="tab-pane fade" id="technologies"><?php include 'includes/project/technologies-tab.html'; ?></div>
                         <div class="tab-pane fade" id="notes"><?php include 'includes/project/notes-tab.html'; ?></div>
