@@ -508,7 +508,13 @@ $(document).on("click", ".project-nav-link", function(e) {
     activeHeaderJumpEl = null;
 
     if ($.fn.dataTable) {
-        $.fn.dataTable.tables({ visible: true, api: true }).columns.adjust().responsive.recalc();
+        const visibleTables = $.fn.dataTable.tables({ visible: true, api: true });
+        if (visibleTables && visibleTables.length) {
+            visibleTables.columns.adjust();
+            if (visibleTables.responsive && typeof visibleTables.responsive.recalc === "function") {
+                visibleTables.responsive.recalc();
+            }
+        }
     }
 });
 
