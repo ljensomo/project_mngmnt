@@ -79,9 +79,9 @@ let versionTable = initDataTable({
         },
         {
             data: function(data) {
-                const isReleasedActive = Number(data.status) === 3;
+                const canRelease = [1, 2].includes(Number(data.status));
                 const verEsc = $("<div>").text(data.version_number || "").html();
-                const releaseBtn = !isReleasedActive
+                const releaseBtn = canRelease
                     ? `<button type="button" class="btn btn-sm btn-action-card rounded-3 d-inline-flex align-items-center justify-content-center transition-all hover-success btn-release-version" data-id="${data.id}" data-version="${verEsc}" title="Release &amp; merge to main branch"><i class="fas fa-rocket"></i></button>`
                     : "";
                 const stdBtns = createDataTableBtns({
