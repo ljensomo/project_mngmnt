@@ -15,7 +15,7 @@
     <div class="sidebar-brand">
         <a href="dashboard.php" class="sidebar-brand-link">
             <span class="sidebar-brand-icon">
-                <img src="assets/img/logo-lj.svg" alt="DevPanel Logo" width="30" height="30">
+                <img src="assets/img/logo-lj.svg?v=<?= filemtime(__DIR__ . '/../assets/img/logo-lj.svg') ?>" alt="DevPanel Logo" width="30" height="30">
             </span>
             <span class="sidebar-brand-title">DevPanel</span>
         </a>

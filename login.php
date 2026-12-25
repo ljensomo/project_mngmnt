@@ -25,7 +25,7 @@
                 <div class="card-body p-4 p-sm-5">
                     <div class="text-center mb-4">
                         <div class="pms-login-brand-badge mb-3">
-                            <img src="assets/img/logo-lj.svg" alt="DevPanel LJ Logo" width="52" height="52">
+                            <img src="assets/img/logo-lj.svg?v=<?= filemtime(__DIR__ . '/assets/img/logo-lj.svg') ?>" alt="DevPanel Logo" width="52" height="52">
                         </div>
                         <h4 class="fw-bold text-dark mb-1">DevPanel PMS</h4>
                         <p class="text-muted small mb-0">Sign in to manage projects, tasks, and releases</p>
