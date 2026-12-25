@@ -65,20 +65,21 @@ let dbBackupTable = initDataTable({
         },
         {
             data: function(data) {
-                if (data.file_exists === false) {
-                    return '<span class="text-muted small fst-italic">Unavailable</span>';
+                const customBtns = [];
+                if (data.file_exists !== false) {
+                    customBtns.push({
+                        type: "primary",
+                        icon: "fa-download",
+                        id: "btn-download",
+                        anchor: true,
+                        href: data.download_url || data.file_path,
+                        title: "Download SQL backup"
+                    });
                 }
+
                 return createDataTableBtns({
-                    custom: [
-                        {
-                            type: "primary",
-                            icon: "fa-download",
-                            id: "btn-download",
-                            anchor: true,
-                            href: data.download_url || data.file_path,
-                            title: "Download SQL backup"
-                        }
-                    ],
+                    custom: customBtns,
+                    delete: true,
                     data: data.id,
                     name: "db-backup"
                 });
@@ -87,6 +88,15 @@ let dbBackupTable = initDataTable({
             orderable: false
         }
     ]
+});
+
+createDltRecordHandler({
+    btnClass: ".btn-delete-db-backup",
+    utilityURL: dbBackup.utilityUrl + "delete.php",
+    dataTable: dbBackupTable,
+    title: "Delete Database Backup?",
+    text: "This will permanently delete the backup record and its SQL file from disk.",
+    confirmText: "Yes, delete backup"
 });
 
 $(document).on("click", "#btn-configure-backup-dir", function() {

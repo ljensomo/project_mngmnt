@@ -262,6 +262,38 @@ class DatabaseBackup extends Database {
     }
 
     public function getById($id) {
+        $this->setDefaultQuery();
         return $this->sqlFetchById($id);
+    }
+
+    public function deleteBackupById(int $id): array {
+        $record = $this->getById($id);
+        if (!$record) {
+            return ['success' => false, 'message' => 'Backup record not found.'];
+        }
+
+        $fileName = (string) ($record['file_name'] ?? ('#' . $id));
+        $diskPath = self::resolveBackupFilePath(
+            (string) ($record['file_path'] ?? ''),
+            (string) ($record['file_name'] ?? '')
+        );
+
+        if ($diskPath !== null && is_file($diskPath)) {
+            if (strtolower(pathinfo($diskPath, PATHINFO_EXTENSION)) !== 'sql') {
+                return ['success' => false, 'message' => 'Refused to delete non-SQL file from disk.'];
+            }
+            if (!@unlink($diskPath) && is_file($diskPath)) {
+                return ['success' => false, 'message' => 'Unable to delete backup file from disk.'];
+            }
+        }
+
+        if ($this->sqlDelete($id)) {
+            return [
+                'success' => true,
+                'message' => 'Backup "' . $fileName . '" deleted successfully.',
+            ];
+        }
+
+        return ['success' => false, 'message' => 'Failed to delete backup record.'];
     }
 }
