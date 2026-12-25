@@ -187,6 +187,7 @@ $("#version-create-git-branch").on("change", function() {
 
 $(version.modalId).on("show.bs.modal", function() {
     versionBranchManuallyEdited = false;
+    $("#status").val("1");
     const isGitRepo = Boolean(
         typeof currentProjectData !== "undefined" &&
         currentProjectData &&
