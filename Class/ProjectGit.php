@@ -623,6 +623,74 @@ class ProjectGit {
     }
 
     /**
+     * Pushes a local branch to remote (setting upstream with -u if not yet tracked).
+     */
+    public static function pushBranch($repoPath, $branch = '') {
+        $info = self::inspectPath($repoPath);
+        if (!$info['is_git']) {
+            return [
+                'success' => false,
+                'pushed' => false,
+                'no_remote' => false,
+                'message' => $info['message'],
+                'output' => ''
+            ];
+        }
+
+        $path = $info['resolved_path'];
+        $branch = trim((string) $branch);
+        if ($branch === '') {
+            $headRes = self::execGit($path, ['rev-parse', '--abbrev-ref', 'HEAD']);
+            $branch = trim((string) ($headRes['stdout'] ?? ''));
+        }
+
+        if (!self::isValidBranchName($branch) || $branch === 'HEAD') {
+            return [
+                'success' => false,
+                'pushed' => false,
+                'no_remote' => false,
+                'message' => 'Invalid branch name for push.',
+                'output' => ''
+            ];
+        }
+
+        $remoteRes = self::execGit($path, ['remote']);
+        $remotes = array_values(array_filter(array_map('trim', preg_split('/\r\n|\r|\n/', (string) $remoteRes['stdout']) ?: [])));
+        if (empty($remotes)) {
+            return [
+                'success' => true,
+                'pushed' => false,
+                'no_remote' => true,
+                'message' => 'No remote repository configured; skipped push.',
+                'output' => ''
+            ];
+        }
+
+        $remoteName = in_array('origin', $remotes, true) ? 'origin' : $remotes[0];
+        $upRes = self::execGit($path, ['rev-parse', '--abbrev-ref', '--symbolic-full-name', $branch . '@{u}']);
+        $hasUpstream = ($upRes['code'] === 0 && trim((string) $upRes['stdout']) !== '');
+
+        $cmd = $hasUpstream
+            ? ['push', $remoteName, $branch]
+            : ['push', '-u', $remoteName, $branch];
+
+        $pushRes = self::execGit($path, $cmd);
+        $out = trim((string) $pushRes['output']);
+
+        return [
+            'success' => ($pushRes['code'] === 0),
+            'pushed' => ($pushRes['code'] === 0),
+            'no_remote' => false,
+            'remote' => $remoteName,
+            'branch' => $branch,
+            'message' => ($pushRes['code'] === 0)
+                ? "Pushed \"{$branch}\" to {$remoteName}."
+                : "Failed to push \"{$branch}\" to {$remoteName}.",
+            'output' => $out !== '' ? $out : (($pushRes['code'] === 0) ? "Pushed {$branch} to {$remoteName}." : 'Git push failed.')
+        ];
+    }
+
+    /**
      * Executes a whitelisted Git action against a validated project repository.
      */
     public static function runAction($repoPath, $action, array $params = []) {

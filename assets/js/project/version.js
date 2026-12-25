@@ -263,6 +263,7 @@ $(document).on("click", ".btn-release-version", function() {
     const currentHead = (typeof currentGitState !== "undefined" && currentGitState && currentGitState.branch)
         ? currentGitState.branch
         : "";
+    const hasRemote = Boolean(typeof currentGitState !== "undefined" && currentGitState && currentGitState.remote_url);
 
     const candidates = [`v${verNum}`, verNum, `release/v${verNum}`];
     let defaultSource = currentHead;
@@ -294,9 +295,16 @@ $(document).on("click", ".btn-release-version", function() {
                         ? `<select id="swal-release-source" class="form-select form-select-sm font-monospace">${branchOptions}</select>`
                         : `<input type="text" id="swal-release-source" class="form-control form-control-sm font-monospace" value="${esc(defaultSource || ("v" + verNum))}">`
                     }
-                    <small class="text-muted d-block mt-1" style="font-size: 0.72rem;">
+                    <small class="text-muted d-block mt-1 mb-2" style="font-size: 0.72rem;">
                         Checks out <code>${esc(mainBranch)}</code> and merges the selected branch.
                     </small>
+                    <div class="form-check form-switch pt-2 border-top">
+                        <input class="form-check-input" type="checkbox" role="switch" id="swal-release-push" ${hasRemote ? "checked" : "disabled"}>
+                        <label class="form-check-label fw-semibold small ${hasRemote ? "text-dark" : "text-muted"}" for="swal-release-push">
+                            Push merged <code>${esc(mainBranch)}</code> to remote
+                        </label>
+                        ${!hasRemote ? '<div class="text-muted" style="font-size: 0.71rem;">No remote repository configured.</div>' : ""}
+                    </div>
                 </div>
             </div>
         `
@@ -333,6 +341,19 @@ $(document).on("click", ".btn-release-version", function() {
         }
     }
 
+    const initialConfirmText = isGitRepo
+        ? (hasRemote ? "Release, Merge & Push" : "Release & Merge")
+        : "Release Version";
+
+    function updateReleaseConfirmLabel() {
+        if (!isGitRepo) return;
+        const doMerge = $("#swal-release-merge").is(":checked");
+        const doPush = doMerge && hasRemote && $("#swal-release-push").is(":checked");
+        const btnText = !doMerge ? "Release Version" : (doPush ? "Release, Merge & Push" : "Release & Merge");
+        const confirmBtn = Swal.getConfirmButton();
+        if (confirmBtn) confirmBtn.textContent = btnText;
+    }
+
     Swal.fire({
         title: `Release v${esc(verNum)}?`,
         html: `
@@ -346,7 +367,7 @@ $(document).on("click", ".btn-release-version", function() {
         showCancelButton: true,
         reverseButtons: true,
         buttonsStyling: false,
-        confirmButtonText: isGitRepo ? "Release & Merge" : "Release Version",
+        confirmButtonText: initialConfirmText,
         cancelButtonText: "Cancel",
         showLoaderOnConfirm: true,
         allowOutsideClick: () => !Swal.isLoading(),
@@ -358,11 +379,14 @@ $(document).on("click", ".btn-release-version", function() {
         didOpen: function() {
             $("#swal-release-merge").on("change", function() {
                 $("#swal-release-source-wrap").toggle(this.checked);
+                updateReleaseConfirmLabel();
             });
+            $("#swal-release-push").on("change", updateReleaseConfirmLabel);
         },
         preConfirm: function() {
             $("#swal-release-error-box").hide().empty();
             const mergeToMain = isGitRepo && $("#swal-release-merge").is(":checked") ? 1 : 0;
+            const pushToRemote = mergeToMain && $("#swal-release-push").is(":checked") ? 1 : 0;
             const sourceBranch = isGitRepo ? ($("#swal-release-source").val() || "").trim() : "";
             const logErrors = $("#swal-release-log-errors").is(":checked") ? 1 : 0;
 
@@ -373,6 +397,7 @@ $(document).on("click", ".btn-release-version", function() {
                     project_id: projectId,
                     version_id: versionId,
                     merge_to_main: mergeToMain,
+                    push_to_remote: pushToRemote,
                     source_branch: sourceBranch,
                     log_errors: logErrors
                 },
