@@ -166,6 +166,7 @@
     <?php
         include 'modals/project-view-edit-modal.php';
         include 'modals/folder-picker-modal.html';
+        include 'modals/git-ignore-modal.html';
         include 'modals/project-task-modals.html';
         include 'modals/project-module-modals.html';
         include 'modals/project-feature-modals.html';
