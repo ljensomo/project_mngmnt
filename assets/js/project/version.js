@@ -199,8 +199,7 @@ $(version.modalId).on("show.bs.modal", function() {
 
 function onVersionMutated() {
     if (typeof refreshProjectVersionsDropdown === "function") refreshProjectVersionsDropdown();
-    if (typeof moduleTable !== "undefined") reloadDataTable(moduleTable);
-    if (typeof featureTable !== "undefined") reloadDataTable(featureTable);
+    if (typeof reloadModulesAndFeaturesWorkspace === "function") reloadModulesAndFeaturesWorkspace();
     if (typeof loadProjectGitStatus === "function") loadProjectGitStatus();
     if (typeof loadGitReferenceOptions === "function") loadGitReferenceOptions();
 }

@@ -1,33 +1,72 @@
 <div id="modules-tab" style="display: none;">
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <div>
-            <div class="d-flex align-items-center gap-2">
-                <h6 class="mb-0 fw-bold text-dark">Project Modules</h6>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <h6 class="mb-0 fw-bold text-dark">Modules &amp; Features</h6>
+                <span class="badge bg-primary-subtle text-primary border border-primary-subtle" style="font-size: 0.7rem !important;">
+                    <span id="mf-header-modules-count">0</span> modules &middot; <span id="tab-features-count">0</span> features
+                </span>
                 <button type="button" class="btn p-0 text-muted border-0 bg-transparent lh-1" data-bs-toggle="modal" data-bs-target="#module-guide-modal" title="View Module Guide">
                     <i class="fa-solid fa-circle-question text-primary opacity-75"></i>
                 </button>
+                <button type="button" class="btn p-0 text-muted border-0 bg-transparent lh-1" data-bs-toggle="modal" data-bs-target="#feature-guide-modal" title="View Feature Guide">
+                    <i class="fa-solid fa-circle-info text-secondary opacity-75"></i>
+                </button>
             </div>
-            <p class="text-muted small mb-0">Core functional components and their target versions.</p>
+            <p class="text-muted small mb-0">Expand any module to view, add, edit, or manage its features.</p>
         </div>
 
-        <button type="button" class="btn btn-sm btn-primary rounded-pill px-3 shadow-sm" data-bs-toggle="modal" data-bs-target="#module-modal">
-            <i class="fas fa-plus me-1"></i> New Module
-        </button>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-semibold" data-bs-toggle="modal" data-bs-target="#feature-modal" id="btn-open-add-feature">
+                <i class="fas fa-plus me-1"></i> New Feature
+            </button>
+            <button type="button" class="btn btn-sm btn-primary rounded-pill px-3 fw-semibold shadow-sm" data-bs-toggle="modal" data-bs-target="#module-modal">
+                <i class="fas fa-plus me-1"></i> New Module
+            </button>
+        </div>
     </div>
 
-    <div class="table-responsive">
-        <table id="module-table" class="table table-hover align-middle mb-0" style="width: 100%;">
-            <thead>
-                <tr>
-                    <th>ID</th>
-                    <th>Module</th>
-                    <th>Status</th>
-                    <th>Version</th>
-                    <th>Date Added</th>
-                    <th class="text-end">Actions</th>
-                </tr>
-            </thead>
-            <tbody></tbody>
-        </table>
+    <!-- Search, Filter & Collapse Toolbar -->
+    <div class="pms-git-toolbar mb-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <div class="d-flex flex-wrap align-items-center gap-2 flex-grow-1">
+            <div class="input-group input-group-sm" style="max-width: 300px;">
+                <span class="input-group-text bg-white border text-muted">
+                    <i class="fas fa-search"></i>
+                </span>
+                <input type="text"
+                       id="mf-search-input"
+                       class="form-control bg-white border shadow-none"
+                       placeholder="Search modules or features...">
+            </div>
+
+            <div class="input-group input-group-sm pms-filter-pill" style="width: auto;">
+                <span class="input-group-text bg-white border rounded-start-pill px-2">
+                    <i class="fas fa-filter"></i>
+                </span>
+                <select id="mf-status-filter" class="form-select form-select-sm bg-white border rounded-end-pill pe-4 shadow-none" aria-label="Filter by module status" style="min-width: 145px;">
+                    <option value="">All Statuses</option>
+                    <option value="1">Planned</option>
+                    <option value="2">Active</option>
+                    <option value="3">Stable</option>
+                    <option value="4">Deprecated</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="d-flex align-items-center gap-2">
+            <button type="button" class="btn btn-sm btn-light border rounded-pill px-3" id="btn-mf-expand-all">
+                <i class="fas fa-angles-down me-1 text-primary"></i>Expand All
+            </button>
+            <button type="button" class="btn btn-sm btn-light border rounded-pill px-3" id="btn-mf-collapse-all">
+                <i class="fas fa-angles-up me-1 text-secondary"></i>Collapse All
+            </button>
+        </div>
+    </div>
+
+    <!-- Collapsible Modules & Features Accordion -->
+    <div id="modules-features-accordion" class="d-flex flex-column gap-2">
+        <div class="text-center text-muted py-5 small bg-light rounded-4 border border-light-subtle">
+            <i class="fas fa-spinner fa-spin me-1 text-primary"></i> Loading modules and features...
+        </div>
     </div>
 </div>
