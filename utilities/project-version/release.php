@@ -75,6 +75,14 @@ try {
         sendReleaseJson(['success' => false, 'message' => 'Version not found for this project.']);
     }
 
+    $currentStatus = intval($versionData['status'] ?? 0);
+    if ($currentStatus === 4) {
+        sendReleaseJson(['success' => false, 'message' => 'Archived versions cannot be released.']);
+    }
+    if ($currentStatus === 3) {
+        sendReleaseJson(['success' => false, 'message' => 'This version is already Active (Released).']);
+    }
+
     $versionNumber = trim((string) ($versionData['version_number'] ?? ''));
     $mergeRequested = !isset($_POST['merge_to_main']) || !empty($_POST['merge_to_main']);
     $pushRequested = !isset($_POST['push_to_remote']) || !empty($_POST['push_to_remote']);
